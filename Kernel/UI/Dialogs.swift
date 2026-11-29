@@ -5,15 +5,16 @@ import SwiftUI
 
 /// Readable column inside a menu shell (`.card-body > * { max-width: 720px }`).
 struct DialogBody<Content: View>: View {
-  var maxWidth: CGFloat = 720
+  var maxWidth: CGFloat = 560
   @ViewBuilder var content: () -> Content
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 10) { content() }
-        .frame(maxWidth: maxWidth, alignment: .leading)
+      VStack(alignment: .center, spacing: 12) { content() }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: maxWidth, alignment: .center)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
     }
     .scrollBounceBehavior(.basedOnSize)
   }
@@ -149,16 +150,41 @@ struct RunStartView: View {
     let arms = p.unlocks.weapons.sorted().map { (id: $0, title: weapons[$0]) }
     let diffs = UIBridge.difficulties.map { (id: $0, title: UIBridge.label($0)) }
     MenuShell(title: "INICIAR INCURSIÓN", onClose: { model.back() }) {
-      DialogBody {
-        NeonChoiceRow(label: "Elevador", options: floors, selection: $model.startingFloor)
-        NeonChoiceRow(label: "Arma", options: arms, selection: $model.startingWeapon)
-        NeonChoiceRow(label: "Dificultad", options: diffs, selection: $model.startingDifficulty)
-        BodyText(UIBridge.note(model.startingDifficulty), color: UITone.mut)
-        Button { model.start() } label: {
-          HStack(spacing: 12) { Triangle().fill(Color(hex: "#071b1c")).frame(width: 8, height: 10); Text("Jugar") }
+      // Landscape: choices on the left, a summary with the always-visible JUGAR on the right.
+      HStack(spacing: 0) {
+        ScrollView {
+          VStack(spacing: 16) {
+            NeonChoiceRow(label: "Elevador", options: floors, selection: $model.startingFloor)
+            NeonChoiceRow(label: "Arma", options: arms, selection: $model.startingWeapon)
+            NeonChoiceRow(label: "Dificultad", options: diffs, selection: $model.startingDifficulty)
+          }
+          .padding(20)
+          .frame(maxWidth: .infinity)
         }
-        .buttonStyle(NeonButtonStyle(kind: .primary, minHeight: 52, fullWidth: true))
-        .padding(.top, 6)
+        .scrollBounceBehavior(.basedOnSize)
+        Rectangle().fill(UITone.rule).frame(width: 1)
+        VStack(spacing: 12) {
+          Spacer(minLength: 0)
+          ItemIconView(id: weapons[model.startingWeapon], color: UITone.c, size: 44)
+            .frame(width: 76, height: 76)
+            .background(Circle().fill(UITone.panel2))
+            .overlay(Circle().strokeBorder(UITone.rule, lineWidth: 1))
+          Text(weapons[model.startingWeapon]).font(.mono(15, .bold)).foregroundStyle(UITone.ink)
+            .multilineTextAlignment(.center)
+          Text("Piso \(model.startingFloor) · \(UIBridge.label(model.startingDifficulty))")
+            .font(.mono(12, .semibold)).foregroundStyle(UITone.c)
+          Text(UIBridge.note(model.startingDifficulty))
+            .font(.mono(11)).foregroundStyle(UITone.mut).multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+          Spacer(minLength: 0)
+          Button { model.start() } label: {
+            HStack(spacing: 10) { Triangle().fill(Color(hex: "#071b1c")).frame(width: 9, height: 11); Text("JUGAR") }
+          }
+          .buttonStyle(NeonButtonStyle(kind: .primary, minHeight: 54, fullWidth: true))
+          .accessibilityHint("Empieza la incursión con esta configuración")
+        }
+        .padding(20)
+        .frame(width: 250)
       }
     }
     .onAppear {
@@ -211,7 +237,7 @@ struct TerminalView: View {
       .padding(.horizontal, 12)
       .frame(minHeight: 52)
       .background(UITone.panel2)
-      .overlay(Rectangle().strokeBorder(bought ? Neon.lime.opacity(0.4) : UITone.line, lineWidth: 1))
+      .roundedEdge(bought ? Neon.lime.opacity(0.4) : UITone.line, lineWidth: 1)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
@@ -285,7 +311,7 @@ struct VictoryView: View {
     }
     .frame(maxWidth: .infinity, minHeight: 70)
     .background(UITone.panel2)
-    .overlay(Rectangle().strokeBorder(UITone.line, lineWidth: 1))
+    .roundedEdge(UITone.line, lineWidth: 1)
     .accessibilityElement(children: .combine)
   }
 }
@@ -320,7 +346,7 @@ struct EndlessPickView: View {
                 .padding(12)
                 .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
                 .background(UITone.panel2)
-                .overlay(Rectangle().strokeBorder(UITone.line, lineWidth: 1))
+                .roundedEdge(UITone.line, lineWidth: 1)
                 .contentShape(Rectangle())
               }
               .buttonStyle(.plain)

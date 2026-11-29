@@ -46,8 +46,9 @@ struct CameraView {
 // Target size: about this many CSS pixels per arena unit on touch screens.
 private let TARGET_CSS_SCALE = 0.85
 private let MAX_ZOOM = 1.8
-// Let the walls show a little past the room edge when the camera reaches it.
-private let EDGE_MARGIN: Double = 28
+// The outer wall is stroked at 12 units from the room edge (3 wide); the camera stops 14 units in,
+// so the screen edge is the wall.
+private let WALL_INSET: Double = 14
 
 /// desktopLayout.ts arenaTransform: the whole 1080×600 room fitted above the reserved band.
 func arenaTransform(_ width: Double, _ height: Double) -> CameraView {
@@ -65,15 +66,16 @@ func touchView(_ g: Game, _ cw: Double, _ ch: Double, _ dt: Double) -> CameraVie
     return base
   }
   let s = base.scale * zoom
-  let usable = ch * (1 - cam.bottomReserve)
+  // iOS: the room fills the whole screen. The controls float over the floor (no reserved band),
+  // and the camera stops just inside the outer wall line, so nothing past the room is ever shown
+  // and the wall outline stays off-screen (doors and their labels still show at the edge).
+  let usable = ch
   let viewW = cw / s, viewH = usable / s
-  // The camera may look past the walls (the floor keeps going) so the player never ends up under
-  // the thumb controls at the screen edges: up to 30 % of the view sideways, 18 % vertically.
-  func clampAxis(_ v: Double, _ view: Double, _ size: Double, _ slack: Double) -> Double {
-    let margin = max(EDGE_MARGIN, view * slack)
-    return view >= size + margin * 2 ? size / 2 : max(view / 2 - margin, min(size - view / 2 + margin, v))
+  func clampAxis(_ v: Double, _ view: Double, _ size: Double) -> Double {
+    let inset = WALL_INSET
+    return view >= size - inset * 2 ? size / 2 : max(view / 2 + inset, min(size - view / 2 - inset, v))
   }
-  let tx = clampAxis(g.p.x, viewW, W, 0.3), ty = clampAxis(g.p.y, viewH, H, 0.18)
+  let tx = clampAxis(g.p.x, viewW, W), ty = clampAxis(g.p.y, viewH, H)
   // Snap on room changes (the player jumps to the door), ease otherwise.
   if !cam.camReady || hypot(tx - cam.camX, ty - cam.camY) > 260 {
     cam.camX = tx; cam.camY = ty; cam.camReady = true

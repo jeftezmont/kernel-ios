@@ -33,7 +33,7 @@ struct VestidorView: View {
           preview(item, save)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(GridBackground(spacing: 22).opacity(0.8))
-            .overlay(Rectangle().strokeBorder(UITone.rule, lineWidth: 1))
+            .roundedEdge(UITone.rule, lineWidth: 1)
           Text(item.layer == .skin ? weapons[item.weapon ?? 0] : item.name).font(.mono(13, .bold)).foregroundStyle(UITone.ink)
           footer(item, save)
         }
@@ -106,7 +106,7 @@ struct VestidorView: View {
       .padding(.horizontal, 8)
       .frame(minHeight: 56)
       .background(on ? Neon.cyan.opacity(0.08) : UITone.panel2)
-      .overlay(Rectangle().strokeBorder(on ? Neon.cyan : UITone.rule, lineWidth: 1))
+      .roundedEdge(on ? Neon.cyan : UITone.rule, lineWidth: 1)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

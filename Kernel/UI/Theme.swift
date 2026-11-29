@@ -87,7 +87,7 @@ enum NeonButtonKind { case primary, normal, quiet, danger, lime }
 
 struct NeonButtonStyle: ButtonStyle {
   var kind: NeonButtonKind = .normal
-  var minHeight: CGFloat = 44
+  var minHeight: CGFloat = 50
   var fullWidth = false
   @Environment(\.isEnabled) private var enabled
 
@@ -102,10 +102,11 @@ struct NeonButtonStyle: ButtonStyle {
       .frame(maxWidth: fullWidth ? .infinity : nil)
       .background(bg(pressed))
       .overlay(
-        RoundedRectangle(cornerRadius: 2)
+        RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous)
           .strokeBorder(edge, lineWidth: kind == .quiet || kind == .primary ? 0 : 1)
       )
-      .clipShape(RoundedRectangle(cornerRadius: 2))
+      .clipShape(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+      .scaleEffect(pressed ? 0.98 : 1)
       .shadow(color: kind == .primary ? Neon.cyan.opacity(0.15) : .clear, radius: 12)
       .opacity(enabled ? 1 : 0.4)
       .contentShape(Rectangle())
@@ -176,45 +177,75 @@ struct MenuShell<Content: View, Trailing: View>: View {
   @ViewBuilder var content: () -> Content
 
   var body: some View {
-    VStack(spacing: 0) {
-      HStack(spacing: 8) {
-        if tabs.isEmpty {
-          Text(title)
-            .font(.mono(20, .bold, italic: true))
-            .tracking(-0.5)
-            .foregroundStyle(UITone.ink)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
-        } else {
-          ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-              ForEach(Array(tabs.enumerated()), id: \.element.id) { i, tab in
-                TabChip(index: i + 1, label: tab.label, on: tab.id == current, count: tab.count) { onTab(tab.id) }
-              }
+    // Mobile sheet: a centred card over the dimmed game / menu, title or tabs centred in its bar,
+    // a round X on the right. It keeps a margin from every edge, so it never sits under the
+    // Dynamic Island or the rounded corners.
+    GeometryReader { geo in
+      let compact = geo.size.height < 500
+      VStack(spacing: 0) {
+        header(compact)
+        content()
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
+      .frame(width: min(geo.size.width - 24, 820))
+      .frame(maxHeight: geo.size.height - (compact ? 16 : 56))
+      .background(UITone.bgDeep)
+      .clipShape(RoundedRectangle(cornerRadius: UIRadius.sheet, style: .continuous))
+      .overlay(RoundedRectangle(cornerRadius: UIRadius.sheet, style: .continuous).strokeBorder(UITone.line, lineWidth: 1))
+      .shadow(color: .black.opacity(0.55), radius: 28, y: 8)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+  }
+
+  private func header(_ compact: Bool) -> some View {
+    ZStack {
+      if tabs.isEmpty {
+        Text(title)
+          .font(.mono(compact ? 15 : 18, .bold))
+          .tracking(0.4)
+          .foregroundStyle(UITone.ink)
+          .lineLimit(1)
+          .minimumScaleFactor(0.6)
+          .padding(.horizontal, 60)
+          .accessibilityAddTraits(.isHeader)
+      } else {
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: 4) {
+            ForEach(Array(tabs.enumerated()), id: \.element.id) { i, tab in
+              TabChip(index: i + 1, label: tab.label, on: tab.id == current, count: tab.count) { onTab(tab.id) }
             }
           }
-          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(4)
+          .background(Capsule().fill(UITone.panel2))
+          .overlay(Capsule().strokeBorder(UITone.rule, lineWidth: 1))
         }
+        .fixedSize(horizontal: true, vertical: false)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 60)
+      }
+      HStack(spacing: 8) {
+        Spacer(minLength: 0)
         trailing()
         if let onClose {
           Button(action: onClose) {
-            Text("✕").font(.mono(16, .semibold)).frame(width: 48, height: 44)
+            Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).frame(width: 40, height: 40)
           }
           .buttonStyle(CloseButtonStyle())
           .accessibilityLabel("Cerrar")
         }
       }
-      .padding(.horizontal, 12)
-      .padding(.vertical, 8)
-      .background(UITone.bar)
-      .overlay(alignment: .bottom) { Rectangle().fill(UITone.rule).frame(height: 1) }
-      content()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .background(UITone.bgDeep)
+    .padding(.horizontal, 12)
+    .frame(minHeight: compact ? 54 : 64)
+    .background(UITone.bar)
+    .overlay(alignment: .bottom) { Rectangle().fill(UITone.rule).frame(height: 1) }
   }
+}
+
+/// Corner radii for the mobile menus.
+enum UIRadius {
+  static let sheet: CGFloat = 22
+  static let control: CGFloat = 12
 }
 
 extension MenuShell where Trailing == EmptyView {
@@ -229,8 +260,9 @@ struct CloseButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .foregroundStyle(configuration.isPressed ? UITone.pinkHot : UITone.ink)
-      .overlay(Rectangle().strokeBorder(configuration.isPressed ? UITone.pinkHot : UITone.line, lineWidth: 1))
-      .contentShape(Rectangle())
+      .background(Circle().fill(UITone.panel2))
+      .overlay(Circle().strokeBorder(configuration.isPressed ? UITone.pinkHot : UITone.line, lineWidth: 1))
+      .contentShape(Circle())
   }
 }
 
@@ -244,18 +276,19 @@ struct TabChip: View {
     Button(action: action) {
       HStack(spacing: 7) {
         Text("\(index)")
-          .font(.mono(11, .semibold))
-          .frame(width: 18, height: 18)
-          .overlay(Rectangle().strokeBorder(lineWidth: 1))
+          .font(.mono(11, .bold))
+          .frame(width: 20, height: 20)
+          .background(Circle().fill(on ? Color(hex: "#051718").opacity(0.18) : .clear))
+          .overlay(Circle().strokeBorder(lineWidth: 1).opacity(on ? 0 : 0.6))
         Text(label).font(.mono(13, .semibold)).lineLimit(1)
         if let count { Text("\(count)").font(.mono(10)).opacity(0.7) }
       }
-      .padding(.horizontal, 12)
-      .frame(minHeight: 44)
-      .foregroundStyle(on ? Neon.cyan : UITone.tabText)
-      .background(on ? Neon.cyan.opacity(0.08) : .clear)
-      .overlay(Rectangle().strokeBorder(on ? Neon.cyan : UITone.tabEdge, lineWidth: 1))
-      .contentShape(Rectangle())
+      .padding(.horizontal, 14)
+      .frame(minHeight: 40)
+      .foregroundStyle(on ? Color(hex: "#051718") : UITone.tabText)
+      .background(Capsule().fill(on ? Neon.cyan : .clear))
+      .contentShape(Capsule())
+      .animation(.easeOut(duration: 0.15), value: on)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(label)
@@ -278,10 +311,11 @@ struct NeonToggleRow: View {
         Text(label).font(.mono(14)).foregroundStyle(UITone.ink)
         Spacer(minLength: 0)
       }
-      .padding(.horizontal, 12)
-      .frame(minHeight: 48)
+      .padding(.horizontal, 14)
+      .frame(minHeight: 52)
       .background(UITone.panel2)
-      .overlay(Rectangle().strokeBorder(UITone.rule, lineWidth: 1))
+      .clipShape(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+      .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(UITone.rule, lineWidth: 1))
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
@@ -296,28 +330,45 @@ struct NeonChoiceRow<ID: Hashable>: View {
   let options: [(id: ID, title: String)]
   @Binding var selection: ID
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
+    // Mobile segmented control: label centred above, options as equal-width segments inside a
+    // rounded track (scrolls sideways only when there are many, e.g. several unlocked weapons).
+    VStack(alignment: .center, spacing: 8) {
       Text(label.uppercased()).font(.mono(10, .semibold)).tracking(1.7).foregroundStyle(UITone.label)
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 6) {
-          ForEach(options, id: \.id) { option in
-            let on = option.id == selection
-            Button { selection = option.id } label: {
-              Text(option.title)
-                .font(.mono(13, on ? .bold : .regular))
-                .padding(.horizontal, 14)
-                .frame(minHeight: 44)
-                .foregroundStyle(on ? Neon.cyan : UITone.ink)
-                .background(on ? Neon.cyan.opacity(0.08) : UITone.panel2)
-                .overlay(Rectangle().strokeBorder(on ? Neon.cyan : UITone.line, lineWidth: 1))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(on ? [.isSelected] : [])
-          }
+      if options.count <= 4 {
+        HStack(spacing: 4) { ForEach(options, id: \.id) { segment($0) } }
+          .padding(4)
+          .background(RoundedRectangle(cornerRadius: UIRadius.control + 4, style: .continuous).fill(UITone.panel2))
+          .roundedEdge(UITone.rule, radius: UIRadius.control + 4)
+      } else {
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: 4) { ForEach(options, id: \.id) { segment($0, fixed: true) } }
+            .padding(4)
         }
+        .background(RoundedRectangle(cornerRadius: UIRadius.control + 4, style: .continuous).fill(UITone.panel2))
+        .roundedEdge(UITone.rule, radius: UIRadius.control + 4)
       }
     }
+    .frame(maxWidth: .infinity)
+  }
+
+  private func segment(_ option: (id: ID, title: String), fixed: Bool = false) -> some View {
+    let on = option.id == selection
+    return Button { selection = option.id } label: {
+      Text(option.title)
+        .font(.mono(13, on ? .bold : .medium))
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: fixed ? nil : .infinity, minHeight: 44)
+        .foregroundStyle(on ? Neon.cyan : UITone.ink)
+        // Selected: tint + cyan outline. Solid cyan is reserved for the primary action (JUGAR).
+        .background(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).fill(on ? Neon.cyan.opacity(0.14) : .clear))
+        .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(on ? Neon.cyan : .clear, lineWidth: 1.5))
+        .contentShape(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+        .animation(.easeOut(duration: 0.15), value: on)
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(on ? [.isSelected] : [])
   }
 }
 
@@ -396,4 +447,12 @@ struct ShieldIcon: View {
 func uiPad(_ value: Int, _ width: Int) -> String {
   let s = String(value)
   return s.count >= width ? s : String(repeating: "0", count: width - s.count) + s
+}
+
+extension View {
+  /// Mobile panels and controls: clip to a rounded rectangle and stroke its edge.
+  func roundedEdge<S: ShapeStyle>(_ style: S, lineWidth: CGFloat = 1, radius: CGFloat = UIRadius.control) -> some View {
+    clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+      .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(style, lineWidth: lineWidth))
+  }
 }

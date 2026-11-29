@@ -36,7 +36,7 @@ struct TutorialCardView: View {
     .padding(.vertical, 8)
     .frame(maxWidth: 440)
     .background(Color(hex: "#0a1920").opacity(0.92))
-    .overlay(Rectangle().strokeBorder(tutorial.isTip ? Neon.amber.opacity(0.5) : UITone.line, lineWidth: 1))
+    .roundedEdge(tutorial.isTip ? Neon.amber.opacity(0.5) : UITone.line, lineWidth: 1)
     .accessibilityElement(children: .contain)
   }
 }

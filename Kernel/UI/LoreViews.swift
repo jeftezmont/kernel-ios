@@ -88,7 +88,7 @@ struct CodiceView: View {
         .padding(.horizontal, 12)
         .frame(minHeight: 48)
         .background(UITone.panel2)
-        .overlay(Rectangle().strokeBorder(open ? Neon.lime.opacity(0.35) : UITone.rule, lineWidth: 1))
+        .roundedEdge(open ? Neon.lime.opacity(0.35) : UITone.rule, lineWidth: 1)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
@@ -122,7 +122,7 @@ struct CodiceView: View {
       .padding(10)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(UITone.panel2)
-      .overlay(Rectangle().strokeBorder(UITone.rule, lineWidth: 1))
+      .roundedEdge(UITone.rule, lineWidth: 1)
     }
   }
 
@@ -141,6 +141,6 @@ struct CodiceView: View {
     .padding(10)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(UITone.panel2)
-    .overlay(Rectangle().strokeBorder(UITone.rule, lineWidth: 1))
+    .roundedEdge(UITone.rule, lineWidth: 1)
   }
 }

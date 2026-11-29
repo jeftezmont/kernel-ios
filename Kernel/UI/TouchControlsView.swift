@@ -217,7 +217,7 @@ struct TouchControlsView: View {
         }
         .frame(width: slotW, height: slotH)
         .background(LinearGradient(colors: [Color(hex: "#12404b"), Color(hex: "#0b1c25")], startPoint: .top, endPoint: .bottom))
-        .overlay(Rectangle().strokeBorder(UITone.cyanHot, lineWidth: 1))
+        .roundedEdge(UITone.cyanHot, lineWidth: 1)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0).onEnded { v in
           if abs(v.translation.width) > 24 { model.cycleWeapon(v.translation.width > 0 ? 1 : -1) }
@@ -244,7 +244,8 @@ struct TouchControlsView: View {
           }
           .frame(width: slotW, height: slotH)
           .background(Color(hex: "#0a121a").opacity(0.9))
-          .overlay(Rectangle().strokeBorder(g.emp > 0 ? UITone.pinkHot.opacity(0.6) : Color(hex: "#2f4651"), style: StrokeStyle(lineWidth: 1, dash: g.emp > 0 ? [] : [3, 3])))
+          .clipShape(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+          .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(g.emp > 0 ? UITone.pinkHot.opacity(0.6) : Color(hex: "#2f4651"), style: StrokeStyle(lineWidth: 1, dash: g.emp > 0 ? [] : [3, 3])))
         }
         .accessibilityLabel("2: PEM, \(g.emp) cargas")
 
@@ -260,7 +261,8 @@ struct TouchControlsView: View {
           }
           .frame(width: slotW, height: slotH)
           .background(Color(hex: "#0a121a").opacity(0.9))
-          .overlay(Rectangle().strokeBorder(g.powerup != nil ? color.opacity(0.7) : Color(hex: "#2f4651"), style: StrokeStyle(lineWidth: 1, dash: g.powerup != nil ? [] : [3, 3])))
+          .clipShape(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+          .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(g.powerup != nil ? color.opacity(0.7) : Color(hex: "#2f4651"), style: StrokeStyle(lineWidth: 1, dash: g.powerup != nil ? [] : [3, 3])))
         }
         .accessibilityLabel(g.powerup.map { "3: \(UIBridge.powerupName($0)), \(UIBridge.powerupDesc($0))" } ?? "3: Sin power-up")
       }
@@ -274,7 +276,7 @@ struct TouchControlsView: View {
         .foregroundStyle(UITone.c)
         .frame(width: (scale.isCompact ? 48 : 52) * k, height: slotH)
         .background(Color(hex: "#0a1920").opacity(0.85))
-        .overlay(Rectangle().strokeBorder(Color(hex: "#37636d"), lineWidth: 1))
+        .roundedEdge(Color(hex: "#37636d"), lineWidth: 1)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
@@ -292,7 +294,7 @@ private struct SlotKey: View {
       .frame(minWidth: 13, minHeight: 13)
       .foregroundStyle(on ? Color(hex: "#051718") : UITone.mut)
       .background(on ? UITone.cyanHot : .clear)
-      .overlay(Rectangle().strokeBorder(on ? UITone.cyanHot : Color(hex: "#41505e"), lineWidth: 1))
+      .roundedEdge(on ? UITone.cyanHot : Color(hex: "#41505e"), lineWidth: 1)
       .padding(4)
   }
 }

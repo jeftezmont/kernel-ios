@@ -27,7 +27,7 @@ struct ArsenalView: View {
         }
         .font(.mono(12)).foregroundStyle(Neon.amber)
         .padding(.horizontal, 10).frame(minHeight: 36)
-        .overlay(Rectangle().strokeBorder(UITone.line, lineWidth: 1))
+        .roundedEdge(UITone.line, lineWidth: 1)
         .accessibilityLabel("\(g.credits) créditos")
       }) {
         VStack(spacing: 8) {
@@ -68,7 +68,7 @@ struct ArsenalView: View {
   private func pendingBanner(_ w: Int, full: Bool) -> some View {
     HStack(spacing: 12) {
       ItemIconView(id: weapons[w], color: Neon.lime, size: 30).frame(width: 46, height: 46)
-        .overlay(Rectangle().strokeBorder(Neon.lime.opacity(0.4), lineWidth: 1))
+        .roundedEdge(Neon.lime.opacity(0.4), lineWidth: 1)
       VStack(alignment: .leading, spacing: 2) {
         Text("ARMA NUEVA · EN EL SUELO").font(.mono(8.5, .semibold)).tracking(1.4).foregroundStyle(Neon.lime)
         Text(weapons[w]).font(.mono(17, .bold, italic: true)).foregroundStyle(UITone.ink)
@@ -79,7 +79,7 @@ struct ArsenalView: View {
     }
     .padding(.horizontal, 12).padding(.vertical, 5)
     .background(Color(hex: "#101b0b"))
-    .overlay(Rectangle().strokeBorder(Neon.lime.opacity(0.35), lineWidth: 1))
+    .roundedEdge(Neon.lime.opacity(0.35), lineWidth: 1)
     .frame(maxWidth: 900)
   }
 
@@ -100,13 +100,13 @@ struct ArsenalView: View {
       Text("\(slot + 1)").font(.mono(11, .bold)).frame(width: 20, height: 20)
         .foregroundStyle(active ? Color(hex: "#051718") : UITone.mut)
         .background(active ? UITone.c : .clear)
-        .overlay(Rectangle().strokeBorder(active ? UITone.c : UITone.line, lineWidth: 1))
+        .roundedEdge(active ? UITone.c : UITone.line, lineWidth: 1)
       Group {
         if let w { ItemIconView(id: weapons[w], color: active ? UITone.cyanHot : Color(hex: "#6f8f9a"), size: 28) }
         else { Color.clear }
       }
       .frame(width: 44, height: 44)
-      .overlay(Rectangle().strokeBorder(UITone.rule, lineWidth: 1))
+      .roundedEdge(UITone.rule, lineWidth: 1)
       VStack(alignment: .leading, spacing: 2) {
         Text(w.map { weapons[$0] } ?? "Espacio vacío").font(.mono(14, .bold)).foregroundStyle(w == nil ? UITone.mut : UITone.ink)
         if w == nil { Text("Recoge un arma o sácala del baúl.").font(.mono(10)).foregroundStyle(UITone.mut) }
@@ -120,7 +120,7 @@ struct ArsenalView: View {
         } else {
           if active {
             Text("EN MANO").font(.mono(11, .bold)).foregroundStyle(UITone.c)
-              .frame(minWidth: 76, minHeight: 48).overlay(Rectangle().strokeBorder(UITone.c.opacity(0.5), lineWidth: 1))
+              .frame(minWidth: 76, minHeight: 48).roundedEdge(UITone.c.opacity(0.5), lineWidth: 1)
           } else {
             Button("Equipar") { slotAction(g, w) }.buttonStyle(NeonButtonStyle(kind: .primary, minHeight: 48))
           }
@@ -133,7 +133,8 @@ struct ArsenalView: View {
     .padding(.horizontal, 8)
     .frame(minHeight: 60)
     .background(active ? Color(hex: "#0d2129") : UITone.panel2)
-    .overlay(Rectangle().strokeBorder(active ? UITone.cyanHot.opacity(0.5) : UITone.rule, style: StrokeStyle(lineWidth: 1, dash: w == nil ? [4, 3] : [])))
+    .clipShape(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+          .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(active ? UITone.cyanHot.opacity(0.5) : UITone.rule, style: StrokeStyle(lineWidth: 1, dash: w == nil ? [4, 3] : [])))
   }
 
   /// main.ts "slot-<w>": equip (never mid-swap), then close.
@@ -167,7 +168,7 @@ struct ArsenalView: View {
             .padding(.leading, 8)
             .frame(minHeight: 52)
             .background(UITone.panel2)
-            .overlay(Rectangle().strokeBorder(UITone.rule, lineWidth: 1))
+            .roundedEdge(UITone.rule, lineWidth: 1)
           }
         }
       }
@@ -199,7 +200,7 @@ struct ArsenalView: View {
             .padding(8)
             .frame(maxWidth: .infinity, minHeight: 112)
             .background(UITone.panel2)
-            .overlay(Rectangle().strokeBorder(UITone.line, lineWidth: 1))
+            .roundedEdge(UITone.line, lineWidth: 1)
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
@@ -208,7 +209,8 @@ struct ArsenalView: View {
         ForEach(0..<free, id: \.self) { _ in
           Text("Vacío").font(.mono(11)).foregroundStyle(UITone.mut)
             .frame(maxWidth: .infinity, minHeight: 112)
-            .overlay(Rectangle().strokeBorder(UITone.rule, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+            .clipShape(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+          .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(UITone.rule, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
         }
       }
       HStack(spacing: 10) {
@@ -219,7 +221,7 @@ struct ArsenalView: View {
         }
       }
       .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-      .overlay(Rectangle().strokeBorder(UITone.rule, lineWidth: 1))
+      .roundedEdge(UITone.rule, lineWidth: 1)
       BodyText(swap ? (full ? "El arma que elijas se pierde. Amplía el baúl en la clínica por 15 créditos." : "Podrás recuperarla después desde el baúl.")
                : "La clínica vende espacios por 15 créditos.", color: UITone.mut)
     }

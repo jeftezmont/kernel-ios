@@ -107,7 +107,7 @@ struct RipperdocView: View {
       ForEach(s.mods.sorted(), id: \.self) { m in
         Button { tab = "equipo"; inspected = m } label: {
           ItemIconView(id: implants[m], color: Neon.lime, size: 22).frame(width: 36, height: 36)
-            .overlay(Rectangle().strokeBorder(inspected == m && tab == "equipo" ? Neon.lime : UITone.rule, lineWidth: 1))
+            .roundedEdge(inspected == m && tab == "equipo" ? Neon.lime : UITone.rule, lineWidth: 1)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(implants[m])
@@ -146,7 +146,7 @@ struct RipperdocView: View {
       .padding(.horizontal, 10)
       .frame(minHeight: 56)
       .background(on ? Color(hex: "#1b1622") : UITone.panel2)
-      .overlay(Rectangle().strokeBorder(on ? Color(hex: "#ffaa62") : UITone.rule, lineWidth: 1))
+      .roundedEdge(on ? Color(hex: "#ffaa62") : UITone.rule, lineWidth: 1)
       .opacity(offer.status != nil ? 0.55 : 1)
       .contentShape(Rectangle())
     }
@@ -184,7 +184,7 @@ struct RipperdocView: View {
         }
         if let st = item.status {
           Text(st.rawValue).font(.mono(13, .bold)).foregroundStyle(UITone.mut).frame(maxWidth: .infinity, minHeight: 48)
-            .overlay(Rectangle().strokeBorder(UITone.rule, lineWidth: 1))
+            .roundedEdge(UITone.rule, lineWidth: 1)
         } else {
           Button { buy(item.id) } label: {
             HStack { Text("Instalar"); Spacer(); Text("\(item.price) CR") }
@@ -199,7 +199,7 @@ struct RipperdocView: View {
       }
       .padding(12)
       .background(UITone.panel2)
-      .overlay(Rectangle().strokeBorder(Color(hex: "#795364"), lineWidth: 1))
+      .roundedEdge(Color(hex: "#795364"), lineWidth: 1)
     }
   }
 
@@ -231,7 +231,7 @@ struct RipperdocView: View {
           }
           .padding(10)
           .background(UITone.panel2)
-          .overlay(Rectangle().strokeBorder(inspected == m ? Neon.lime.opacity(0.6) : UITone.rule, lineWidth: 1))
+          .roundedEdge(inspected == m ? Neon.lime.opacity(0.6) : UITone.rule, lineWidth: 1)
         }
       }
     }
@@ -251,7 +251,7 @@ struct RipperdocView: View {
               ForEach(option.detail, id: \.self) { Text($0).font(.mono(10)).foregroundStyle(UITone.mut) }
             }
             .padding(10).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-            .background(UITone.panel2).overlay(Rectangle().strokeBorder(UITone.line, lineWidth: 1))
+            .background(UITone.panel2).roundedEdge(UITone.line, lineWidth: 1)
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
@@ -261,7 +261,7 @@ struct RipperdocView: View {
       .padding(16)
       .frame(maxWidth: 460)
       .background(UITone.card)
-      .overlay(Rectangle().strokeBorder(UITone.cardEdge, lineWidth: 1))
+      .roundedEdge(UITone.cardEdge, lineWidth: 1)
     }
   }
 
@@ -337,6 +337,6 @@ struct ShopIcon: View {
     .font(.system(size: 20))
     .foregroundStyle(color)
     .frame(width: 40, height: 40)
-    .overlay(Rectangle().strokeBorder(color.opacity(0.35), lineWidth: 1))
+    .roundedEdge(color.opacity(0.35), lineWidth: 1)
   }
 }

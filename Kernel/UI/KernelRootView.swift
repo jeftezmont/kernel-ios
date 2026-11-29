@@ -35,7 +35,9 @@ struct DialogHost: View {
 
   var body: some View {
     ZStack {
-      UITone.bgDeep.ignoresSafeArea()
+      // Dim, blurred backdrop: the game or menu stays visible behind the centred sheet.
+      Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
+      UITone.bgDeep.opacity(0.72).ignoresSafeArea()
       switch model.panel {
       case .none: EmptyView()
       case .settings, .controls: PauseMenuView(model: model)

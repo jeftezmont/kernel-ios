@@ -119,7 +119,7 @@ struct MainMenuView: View {
           .frame(width: s.isPad ? 320 : 240)
           .frame(minHeight: s.isCompact ? 44 : (s.isPad ? 64 : 52))
           .background(UITone.bar.opacity(0.85))
-          .overlay(Rectangle().strokeBorder(UITone.line, lineWidth: 1))
+          .roundedEdge(UITone.line, lineWidth: 1)
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

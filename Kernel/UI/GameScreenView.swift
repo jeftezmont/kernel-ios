@@ -79,8 +79,8 @@ struct HUDView: View {
         .font(.mono(9.5 * k)).tracking(1.4)
         .shadow(color: UITone.bgDeep, radius: 2)
       }
-      .padding(.leading, 12)
-      .padding(.top, 8)
+      .padding(.leading, HUDInset.side)
+      .padding(.top, HUDInset.top)
       .allowsHitTesting(false)
 
       // Centre messages (.mensajes-movil): weapon toast, first-room door hint, tutorial card.
@@ -91,7 +91,7 @@ struct HUDView: View {
             .foregroundStyle(.white)
             .shadow(color: UITone.cyanHot.opacity(0.55), radius: 8)
         }
-        if g.room.type == .start && g.level == 1 {
+        if g.room.type == .start && g.level == 1 && model.tutorial.hidden {
           Text("Cruza la puerta cian para entrar al siguiente sector.")
             .font(.mono(11 * k)).foregroundStyle(Color(hex: "#b9d5db"))
             .shadow(color: .black, radius: 3)
@@ -106,9 +106,9 @@ struct HUDView: View {
       // so it never covers the player (who starts in the middle of the room).
       if !model.tutorial.hidden {
         TutorialCardView(tutorial: model.tutorial, tick: now)
-          .frame(maxWidth: 320 * k)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-          .padding(.bottom, 92 * k)
+          .frame(maxWidth: 330 * k)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+          .padding(.top, 34 * k)
       }
 
       // Top-right: minimap (tap → full map) and pause.
@@ -129,14 +129,14 @@ struct HUDView: View {
             .foregroundStyle(UITone.c)
             .frame(width: 48 * k, height: 48 * k)
             .background(Color(hex: "#0a1920").opacity(0.78))
-            .overlay(Rectangle().strokeBorder(Color(hex: "#37636d"), lineWidth: 1))
+            .roundedEdge(Color(hex: "#37636d"), lineWidth: 1)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Pausa y ajustes")
       }
-      .padding(.top, 8)
-      .padding(.trailing, 8)
+      .padding(.top, HUDInset.top)
+      .padding(.trailing, HUDInset.side)
 
       if now < model.weaponSelectorUntil {
         WeaponSelectorView(model: model, game: g, scale: scale)
@@ -144,6 +144,9 @@ struct HUDView: View {
     }
     // Fill the screen so the HUD pins to the top corners instead of centring on its content.
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    // Landscape: the side safe areas only matter mid-height (Dynamic Island / camera); the top
+    // corners are free, so the HUD sits a fixed distance from the physical edges on both sides.
+    .ignoresSafeArea(.container, edges: .horizontal)
   }
 
   private func floorLabel(_ g: Game) -> String {
@@ -250,7 +253,7 @@ struct WeaponSelectorView: View {
           Text("\(slot + 1)").font(.mono(11, .bold)).frame(width: 18, height: 18)
             .background(active ? UITone.cyanHot : .clear)
             .foregroundStyle(active ? Color(hex: "#051718") : UITone.mut)
-            .overlay(Rectangle().strokeBorder(active ? UITone.cyanHot : UITone.line, lineWidth: 1))
+            .roundedEdge(active ? UITone.cyanHot : UITone.line, lineWidth: 1)
           Spacer()
           if w != nil { Text(active ? "EN MANO" : "LISTA").font(.mono(9, .semibold)).foregroundStyle(active ? UITone.cyanHot : UITone.mut) }
         }
@@ -266,11 +269,18 @@ struct WeaponSelectorView: View {
       .padding(10)
       .frame(width: 152 * k, height: 190 * k, alignment: .top)
       .background(active ? Color(hex: "#12404b") : Color(hex: "#0b1c25"))
-      .overlay(Rectangle().strokeBorder(active ? UITone.cyanHot : Color(hex: "#2f4651"), style: StrokeStyle(lineWidth: 1, dash: w == nil ? [4, 3] : [])))
+      .clipShape(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+          .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(active ? UITone.cyanHot : Color(hex: "#2f4651"), style: StrokeStyle(lineWidth: 1, dash: w == nil ? [4, 3] : [])))
       .scaleEffect(active ? 1.06 : 0.96)
       .offset(y: active ? -8 : 0)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(w.map { "\(slot + 1): \(weapons[$0])" } ?? "\(slot + 1): Espacio vacío")
   }
+}
+
+/// Same distance from the screen edge for every top-corner HUD element (stats left, map + pause right).
+enum HUDInset {
+  static let side: CGFloat = 22
+  static let top: CGFloat = 10
 }
