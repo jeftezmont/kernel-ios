@@ -35,7 +35,8 @@ struct MainMenuView: View {
           statsStrip(s)
         }
         .padding(.horizontal, s.isPad ? 40 : 16)
-        .padding(.vertical, s.isCompact ? 6 : 14)
+        .padding(.top, s.isCompact ? 16 : 24)
+        .padding(.bottom, s.isCompact ? 8 : 16)
       }
     }
   }
@@ -48,13 +49,21 @@ struct MainMenuView: View {
       Rectangle().fill(Color(hex: "#35404c")).frame(width: 1, height: 20)
       Text("SISTEMA ARCADE").font(.mono(11)).tracking(1.7).foregroundStyle(Color(hex: "#92a3ae"))
       Spacer()
+      // Compact pill, vertically centred on the brand row (a full-height button touched the top edge).
       Button { model.mute() } label: {
         HStack(spacing: 8) {
           Image(systemName: model.muted ? "speaker.slash" : "speaker.wave.2")
           Text(model.muted ? "SIN SONIDO" : "CON SONIDO")
         }
+        .font(.mono(11, .semibold))
+        .padding(.horizontal, 14)
+        .frame(height: 38)
+        .foregroundStyle(model.muted ? UITone.mut : UITone.ink)
+        .background(Capsule().fill(Color(hex: "#0a121b")))
+        .overlay(Capsule().strokeBorder(UITone.line, lineWidth: 1))
+        .contentShape(Capsule())
       }
-      .buttonStyle(NeonButtonStyle(kind: .normal, minHeight: s.target))
+      .buttonStyle(.plain)
       .accessibilityLabel(model.muted ? "Activar sonido" : "Silenciar sonido")
     }
   }

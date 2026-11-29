@@ -188,13 +188,16 @@ struct MenuShell<Content: View, Trailing: View>: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .frame(width: min(geo.size.width - 24, 820))
-      .frame(maxHeight: geo.size.height - (compact ? 16 : 56))
+      // Same margin above and below: measured on the whole screen (the home-indicator inset
+      // at the bottom used to push the sheet up).
+      .frame(height: geo.size.height - (compact ? 24 : 64))
       .background(UITone.bgDeep)
       .clipShape(RoundedRectangle(cornerRadius: UIRadius.sheet, style: .continuous))
       .overlay(RoundedRectangle(cornerRadius: UIRadius.sheet, style: .continuous).strokeBorder(UITone.line, lineWidth: 1))
       .shadow(color: .black.opacity(0.55), radius: 28, y: 8)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+    .ignoresSafeArea(.container, edges: .vertical)
   }
 
   private func header(_ compact: Bool) -> some View {
@@ -454,5 +457,60 @@ extension View {
   func roundedEdge<S: ShapeStyle>(_ style: S, lineWidth: CGFloat = 1, radius: CGFloat = UIRadius.control) -> some View {
     clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
       .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(style, lineWidth: lineWidth))
+  }
+}
+
+/// Rounded group that stacks `SwitchRow`s like an iOS settings list.
+struct SettingsGroup<Content: View>: View {
+  @ViewBuilder var content: () -> Content
+  var body: some View {
+    VStack(spacing: 0) { content() }
+      .background(UITone.panel2)
+      .roundedEdge(UITone.rule, radius: UIRadius.control + 4)
+  }
+}
+
+/// One setting: label (and an optional hint) on the left, a neon switch on the right; the whole
+/// row is the tap target.
+struct SwitchRow: View {
+  let label: String
+  var detail: String? = nil
+  @Binding var isOn: Bool
+  var last = false
+  var body: some View {
+    Button { withAnimation(.easeOut(duration: 0.15)) { isOn.toggle() } } label: {
+      HStack(spacing: 14) {
+        VStack(alignment: .leading, spacing: 3) {
+          Text(label).font(.mono(14, .semibold)).foregroundStyle(UITone.ink)
+          if let detail { Text(detail).font(.mono(11)).foregroundStyle(UITone.mut) }
+        }
+        .multilineTextAlignment(.leading)
+        Spacer(minLength: 8)
+        NeonSwitch(on: isOn)
+      }
+      .padding(.horizontal, 16)
+      .frame(minHeight: detail == nil ? 50 : 58)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .overlay(alignment: .bottom) {
+      if !last { Rectangle().fill(UITone.rule).frame(height: 1).padding(.leading, 16) }
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(label)
+    .accessibilityValue(isOn ? "Activado" : "Desactivado")
+    .accessibilityAddTraits(.isButton)
+  }
+}
+
+struct NeonSwitch: View {
+  let on: Bool
+  var body: some View {
+    ZStack(alignment: on ? .trailing : .leading) {
+      Capsule().fill(on ? Neon.cyan.opacity(0.9) : Color(hex: "#1b2731"))
+      Circle().fill(on ? Color(hex: "#051718") : Color(hex: "#8da0ab")).padding(3)
+    }
+    .frame(width: 50, height: 30)
+    .overlay(Capsule().strokeBorder(on ? Neon.cyan : UITone.line, lineWidth: 1))
   }
 }

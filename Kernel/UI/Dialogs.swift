@@ -8,15 +8,19 @@ struct DialogBody<Content: View>: View {
   var maxWidth: CGFloat = 560
   @ViewBuilder var content: () -> Content
   var body: some View {
-    ScrollView {
-      VStack(alignment: .center, spacing: 12) { content() }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: maxWidth, alignment: .center)
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
+    // Centred both ways: short content sits in the middle of the sheet, long content scrolls.
+    GeometryReader { geo in
+      ScrollView {
+        VStack(alignment: .center, spacing: 12) { content() }
+          .multilineTextAlignment(.center)
+          .frame(maxWidth: maxWidth, alignment: .center)
+          .frame(maxWidth: .infinity)
+          .padding(.horizontal, 20)
+          .padding(.vertical, 16)
+          .frame(minHeight: geo.size.height)
+      }
+      .scrollBounceBehavior(.basedOnSize)
     }
-    .scrollBounceBehavior(.basedOnSize)
   }
 }
 
@@ -91,21 +95,13 @@ struct PauseMenuView: View {
   }
 
   @ViewBuilder private var ajustes: some View {
-    LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 6) {
-      NeonToggleRow(label: "Apuntado asistido", isOn: $model.aimAssist)
-      NeonToggleRow(label: "Disparo automático", isOn: $model.autoAim)
-      NeonToggleRow(label: "Consejos de juego", isOn: $model.tipsOn)
-    }
-    MenuGrid {
-      Button { model.mute() } label: {
-        Label(model.muted ? "Activar sonido" : "Silenciar sonido", systemImage: model.muted ? "speaker.slash" : "speaker.wave.2")
-      }
-      .buttonStyle(NeonButtonStyle(fullWidth: true))
-      Button(model.crt ? "Desactivar efecto CRT" : "Activar efecto CRT") { model.crt.toggle() }
-        .buttonStyle(NeonButtonStyle(fullWidth: true))
-    }
-    if model.game == nil {
-      Text(model.muted ? "SIN SONIDO" : "CON SONIDO").font(.mono(10)).tracking(1.7).foregroundStyle(UITone.label)
+    // iOS-style grouped list: one switch per setting, sound and CRT included.
+    SettingsGroup {
+      SwitchRow(label: "Apuntado asistido", detail: "La mira se pega al enemigo más cercano", isOn: $model.aimAssist)
+      SwitchRow(label: "Disparo automático", detail: "Dispara solo al enemigo marcado", isOn: $model.autoAim)
+      SwitchRow(label: "Consejos de juego", detail: "Avisos cuando aparece algo nuevo", isOn: $model.tipsOn)
+      SwitchRow(label: "Sonido", isOn: Binding(get: { !model.muted }, set: { on in if on == model.muted { model.mute() } }))
+      SwitchRow(label: "Efecto CRT", detail: "Líneas de barrido de pantalla vieja", isOn: $model.crt, last: true)
     }
   }
 
