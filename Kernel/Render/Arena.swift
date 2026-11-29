@@ -285,7 +285,7 @@ func arena(_ base: GraphicsContext, _ hud: GraphicsContext, _ g: Game, visible: 
   }
   if g.weapon == 3 && g.railCharge > 0 { drawRailCharge(c, Point(g.p.x, g.p.y), g.aim, g.railCharge) }
   drawFxV2(c, g)
-  // Audit: darkness goes under the objective text drawn by drawFront, so it stays readable.
+  // Audit: darkness goes under the encounter front layer; room objectives are drawn later in the HUD layer.
   if dark { drawRoomDarkness(c, Point(g.p.x, g.p.y)) }
   drawEncountersFront(c, g, touch)
   for f in g.fx where f.type == "shield-line" {
@@ -297,6 +297,7 @@ func arena(_ base: GraphicsContext, _ hud: GraphicsContext, _ g: Game, visible: 
   if dark { drawShotsV2(c, g, .foe) }
 
   // HUD layers in the whole-room transform.
+  drawEncountersHud(hud, g, touch)
   if let boss = g.foes.first(where: { $0.k == .boss && $0.hp > 0 }) {
     hud.fillRect(HUD_W * 0.27, 44, HUD_W * 0.46, 5, css("#54243b"))
     hud.fillRect(HUD_W * 0.27, 44, (HUD_W * 0.46 * Double(boss.hp)) / Double(boss.max), 5, pink)

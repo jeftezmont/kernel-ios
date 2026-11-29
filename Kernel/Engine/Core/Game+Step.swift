@@ -343,8 +343,8 @@ extension Game {
           fireFirewallRing(self, f.point, a, count, f.seq, phase == 1 ? 140 : 175)
           f.t = 2
         } else if phase == 0 && f.phase == 2 && foes.count < 4 {
-          spawn(.sentry, f.x - 130, f.y)
-          spawn(.sentry, f.x + 130, f.y)
+          spawn(.sentry, f.x - rs(130), f.y)
+          spawn(.sentry, f.x + rs(130), f.y)
           f.t = 2.6
         } else {
           f.charge = 2.45

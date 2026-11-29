@@ -41,7 +41,7 @@ struct RoomLayoutTests {
   @Test func roomScaleIsApplied() {
     #expect(abs(W - 1080 * ROOM_SCALE) < 0.001)
     #expect(abs(H - 600 * ROOM_SCALE) < 0.001)
-    #expect(MAX_ROOM_MOBS == 21)
+    #expect(MAX_ROOM_MOBS == 19)
   }
 
   @Test func coverStaysInsideAndOffTheDoors() {
@@ -124,10 +124,11 @@ struct RoomLayoutTests {
   }
 
   @Test func bigRoomsGetMoreMobs() {
-    // 9 is combatGroup's maximum: medio ×1.35, assisted ×1.3, room scale ×1.3 → the 21 cap.
+    // 9 is combatGroup's maximum: medio ×1.35, assisted ×1.3, room scale ×1.15 → 18; Difícil hits the 19 cap.
     let group = Array(repeating: Kind.sentry, count: 9)
-    #expect(scaleGroup(group, .medio, ASSIST_MOBS).count == 21)
-    #expect(scaleGroup(Array(repeating: Kind.sentry, count: 5), .medio).count == 9)
+    #expect(scaleGroup(group, .medio, ASSIST_MOBS).count == 18)
+    #expect(scaleGroup(group, .dificil, ASSIST_MOBS).count == MAX_ROOM_MOBS)
+    #expect(scaleGroup(Array(repeating: Kind.sentry, count: 5), .medio).count == 8)
   }
 
   @Test(arguments: Array(1...8))

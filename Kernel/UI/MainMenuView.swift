@@ -44,7 +44,7 @@ struct MainMenuView: View {
   // MARK: header (brand + sound)
   private func header(_ s: UIScale) -> some View {
     HStack(spacing: 11) {
-      KernelGlyph().fill(UITone.c).frame(width: 30, height: 27)
+      KernelGlyph().fill(UITone.c).frame(width: 26, height: 28)
       Text("KERNEL").font(.system(size: 22, weight: .bold).italic()).tracking(-1.5).foregroundStyle(UITone.ink)
       Rectangle().fill(Color(hex: "#35404c")).frame(width: 1, height: 20)
       Text("SISTEMA ARCADE").font(.mono(11)).tracking(1.7).foregroundStyle(Color(hex: "#92a3ae"))
@@ -176,15 +176,20 @@ struct MainMenuView: View {
 }
 
 /// The KERNEL "K" mark from the header SVG (viewBox 0 0 36 32).
+/// The KERNEL "K" from the app icon (Icon Composer layer 02-k.svg), fitted to the frame keeping its
+/// proportions.
 struct KernelGlyph: Shape {
+  private static let data = "M286.903 368.406 L286.903 721.098 A43.689 43.689 0 0 0 330.594 764.79 L386.268 764.79 A42.877 42.877 0 0 0 429.145 721.912 L429.145 523.982 L595.799 749.952 A36.515 36.515 0 0 0 625.18 764.79 L716.294 764.79 A32.803 32.803 0 0 0 749.097 731.987 L749.097 658.224 A29.448 29.448 0 0 0 734.036 632.522 L462.4 480.35 L725.33 480.35 A23.765 23.765 0 0 0 749.097 456.585 L749.097 299.558 A32.351 32.351 0 0 0 716.746 267.209 L625.562 267.209 A34.873 34.873 0 0 0 602.132 276.25 L403.34 456.501 L342.027 353.27 A29.64 29.64 0 0 0 286.903 368.406 Z"
+  private static let base: Path = SVGPath.parse(data)
+
   func path(in r: CGRect) -> Path {
-    let sx = r.width / 36, sy = r.height / 32
-    func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * sx, y: r.minY + y * sy) }
-    var path = Path()
-    path.move(to: p(3, 27)); path.addLine(to: p(10, 4)); path.addLine(to: p(17, 4)); path.addLine(to: p(10, 27)); path.closeSubpath()
-    path.move(to: p(14, 16)); path.addLine(to: p(27, 4)); path.addLine(to: p(36, 4)); path.addLine(to: p(21, 17))
-    path.addLine(to: p(30, 27)); path.addLine(to: p(21, 27)); path.closeSubpath()
-    return path
+    let b = Self.base.boundingRect
+    let s = min(r.width / b.width, r.height / b.height)
+    let w = b.width * s, h = b.height * s
+    return Self.base.applying(
+      CGAffineTransform(translationX: r.midX - w / 2, y: r.midY - h / 2)
+        .scaledBy(x: s, y: s)
+        .translatedBy(x: -b.minX, y: -b.minY))
   }
 }
 

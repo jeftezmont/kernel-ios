@@ -53,10 +53,11 @@ func createRoomMode(_ g: Game, _ room: Room) -> RoomModeEncounter? {
 
 // ---------- shared helpers ----------
 
+/// Drawn from `drawHud` (HUD_W×HUD_H screen space), so it stays on screen in the bigger room.
 private func objectiveLine(_ c: inout GraphicsContext, _ s: String, _ color: String, _ touch: Bool) {
   if s.isEmpty { return }
   var l = mxLayer(c, glow: color, blur: touch ? 0 : 6)
-  mxText(&l, s, W / 2, 30, color, 13)
+  mxText(&l, s, HUD_W / 2, 30, color, 13)
 }
 
 private func bar(_ c: inout GraphicsContext, _ f: Foe, _ radius: Double, _ color: String) {
@@ -143,7 +144,7 @@ private func waves(_ room: Room) -> RoomModeEncounter {
     mgSound(g, "warn")
   }
   e.objective = { g in g.room.clear ? "" : "OLEADA \(wave)/\(total)" }
-  e.drawFront = { c, g, touch in
+  e.drawHud = { c, g, touch in
     if !state.live(g) { return }
     let next = queue.isEmpty ? "" : " · SIGUIENTE EN \(Int(max(0, cfg.maxDelay - wait).rounded(.up))) s"
     objectiveLine(&c, "OLEADA \(wave)/\(total)\(next)", cyanMode, touch)
@@ -197,17 +198,17 @@ private func survive(_ room: Room) -> RoomModeEncounter {
     }
   }
   e.objective = { g in g.room.clear || done ? "" : "SOBREVIVE · \(Int(max(0, left).rounded(.up))) s" }
-  e.drawFront = { c, g, touch in
+  e.drawHud = { c, g, touch in
     if done || !state.live(g) { return }
     let s = Int(max(0, left).rounded(.up))
     let urgent = left < 5
     var l = mxLayer(c, glow: limeMode, blur: touch ? 0 : 10)
-    mxText(&l, "SOBREVIVE", W / 2, 28, limeMode, 12)
+    mxText(&l, "SOBREVIVE", HUD_W / 2, 28, limeMode, 12)
     let digits = s < 10 && s >= 0 ? "0\(s)" : "\(s)"
-    mxText(&l, digits + " s", W / 2, 58, urgent && sin(g.time * 14) > 0 ? "#ffffff" : limeMode, 26)
+    mxText(&l, digits + " s", HUD_W / 2, 58, urgent && sin(g.time * 14) > 0 ? "#ffffff" : limeMode, 26)
     let w = 220.0
-    mxFill(&c, mxRect(W / 2 - w / 2, 66, w, 3), "#1b2a14")
-    mxFill(&c, mxRect(W / 2 - w / 2, 66, w * max(0, left) / cfg.duration, 3), limeMode)
+    mxFill(&c, mxRect(HUD_W / 2 - w / 2, 66, w, 3), "#1b2a14")
+    mxFill(&c, mxRect(HUD_W / 2 - w / 2, 66, w * max(0, left) / cfg.duration, 3), limeMode)
   }
   return e
 }
@@ -297,7 +298,7 @@ private func core(_ room: Room) -> RoomModeEncounter {
     mxText(&c, shielded(g) ? "NÚCLEO · PROTEGIDO" : "NÚCLEO · EXPUESTO", f.x, f.y - cfg.radius - 22, pinkMode, 11)
     return true
   }
-  e.drawFront = { c, g, touch in
+  e.drawHud = { c, g, touch in
     if !state.live(g) { return }
     objectiveLine(&c, dead ? "NÚCLEO DESTRUIDO · LIMPIA LA SALA" : "DESTRUYE EL NÚCLEO", pinkMode, touch)
   }
@@ -372,7 +373,7 @@ private func elite(_ room: Room) -> RoomModeEncounter {
     bar(&c, f, cfg.radius + 6, amberMode)
     return true
   }
-  e.drawFront = { c, g, touch in
+  e.drawHud = { c, g, touch in
     if !state.live(g) { return }
     objectiveLine(&c, dead ? "ÉLITE ABATIDO · LIMPIA LA SALA" : "ÉLITE · SUELTA UNA LLAVE DE BÓVEDA", amberMode, touch)
   }
@@ -414,7 +415,7 @@ private func cold(_ room: Room) -> RoomModeEncounter {
     mxStroke(&c, mxRect(left + 10, top + 10, right - left - 20, bottom - top - 20), "#96ecff55", 1.5,
              dash: [3, 9], dashOffset: g.time * 6)
   }
-  e.drawFront = { c, g, touch in
+  e.drawHud = { c, g, touch in
     if !state.live(g) { return }
     objectiveLine(&c, "SALA FRÍA · −\(drain) °C/s", frost, touch)
   }
@@ -555,7 +556,7 @@ private func miniboss(_ room: Room) -> RoomModeEncounter {
     mxText(&c, "MINI-JEFE", f.x, f.y - cfg.radius - 24, pinkMode, 11)
     return true
   }
-  e.drawFront = { c, g, touch in
+  e.drawHud = { c, g, touch in
     if !state.live(g) { return }
     objectiveLine(&c, dead ? "MINI-JEFE ABATIDO · LIMPIA LA SALA" : "ABATE AL MINI-JEFE", pinkMode, touch)
   }

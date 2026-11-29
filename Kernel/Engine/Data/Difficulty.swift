@@ -30,10 +30,13 @@ struct DifficultyTable {
 let DIFFICULTY = DifficultyTable()
 
 /// Never more than this many mobs at once in a normal combat room.
-/// iOS: 21 instead of the web's 16, since rooms are ROOM_SCALE bigger.
-let MAX_ROOM_MOBS = 21
+/// iOS: 19 instead of the web's 16, since rooms are ROOM_SCALE bigger (balance probe: 21 made Difícil
+/// rooms about twice as lethal as the web game's).
+let MAX_ROOM_MOBS = 19
 /// iOS rooms are ROOM_SCALE bigger, so normal combat rooms get this many more mobs to fill the floor.
-let ROOM_MOB_SCALE: Double = 1.3/// With aim assist (touch or desktop) or auto-fire on, rooms get this many more mobs.
+/// Tuned with KernelTests/BalanceProbeTests (1.3 cost ~+20 % damage per room vs the web game's size).
+let ROOM_MOB_SCALE: Double = 1.15
+/// With aim assist (touch or desktop) or auto-fire on, rooms get this many more mobs.
 let ASSIST_MOBS: Double = 1.3
 
 private let DIFFICULTY_KEY = "kernel-difficulty"

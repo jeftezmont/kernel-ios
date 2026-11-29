@@ -51,6 +51,9 @@ class Encounter {
   var drawBack: ((inout GraphicsContext, Game, Bool) -> Void)?
   var drawFoe: ((inout GraphicsContext, Game, Foe, Bool) -> Bool)?
   var drawFront: ((inout GraphicsContext, Game, Bool) -> Void)?
+  /// iOS: screen-space overlay drawn in the HUD transform (HUD_W×HUD_H, the web game's 1080×600),
+  /// for text that must stay visible while the camera follows the player in the bigger room.
+  var drawHud: ((inout GraphicsContext, Game, Bool) -> Void)?
 
   init(
     start: ((Game) -> Void)? = nil,

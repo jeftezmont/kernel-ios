@@ -30,3 +30,13 @@ func drawEncountersFront(_ c: GraphicsContext, _ g: Game, _ touch: Bool) {
     draw(&layer, g, touch)
   }
 }
+
+/// iOS: encounter overlays in the HUD transform (room objectives), drawn over the arena so they stay
+/// on screen while the camera follows the player.
+func drawEncountersHud(_ hud: GraphicsContext, _ g: Game, _ touch: Bool) {
+  for encounter in g.encounters {
+    guard let draw = encounter.drawHud else { continue }
+    var layer = hud
+    draw(&layer, g, touch)
+  }
+}

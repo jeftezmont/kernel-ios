@@ -17,7 +17,7 @@ enum ISNOMLogo {
   }
 }
 
-/// Minimal SVG path-data parser: M/m L/l H/h V/v C/c S/s Q/q Z/z, numbers like "48.61C910.93-4.98".
+/// Minimal SVG path-data parser: M/m L/l H/h V/v C/c S/s Q/q A/a Z/z, numbers like "48.61C910.93-4.98".
 enum SVGPath {
   static func parse(_ d: String) -> Path {
     var p = Path()
@@ -46,6 +46,12 @@ enum SVGPath {
       }
       guard seenDigit, let s = String(bytes: chars[begin..<i], encoding: .utf8), let v = Double(s) else { i = begin; return nil }
       return CGFloat(v)
+    }
+    func flag() -> Bool? {
+      skipSeparators()
+      guard i < chars.count, chars[i] == 48 || chars[i] == 49 else { return nil }
+      defer { i += 1 }
+      return chars[i] == 49
     }
     func pt(_ rel: Bool) -> CGPoint? {
       guard let x = number(), let y = number() else { return nil }
@@ -82,6 +88,11 @@ enum SVGPath {
       case 113: // q
         guard let c1 = pt(rel), let q = pt(rel) else { i += 1; continue }
         p.addQuadCurve(to: q, control: c1); cur = q; lastCtrl = nil
+      case 97: // a
+        guard let rx = number(), let ry = number(), let rot = number(), let large = flag(), let sweep = flag(),
+              let q = pt(rel) else { i += 1; continue }
+        addArc(&p, from: cur, to: q, rx: rx, ry: ry, rotation: rot, large: large, sweep: sweep)
+        cur = q; lastCtrl = nil
       case 122: // z
         p.closeSubpath(); cur = start; lastCtrl = nil
       default:
@@ -89,5 +100,50 @@ enum SVGPath {
       }
     }
     return p
+  }
+}
+
+extension SVGPath {
+  /// SVG elliptical arc (endpoint form) appended as cubic Béziers (SVG spec, appendix F.6).
+  static func addArc(_ path: inout Path, from p0: CGPoint, to p1: CGPoint, rx rxIn: CGFloat, ry ryIn: CGFloat,
+                     rotation: CGFloat, large: Bool, sweep: Bool) {
+    var rx = abs(rxIn), ry = abs(ryIn)
+    if rx == 0 || ry == 0 || p0 == p1 { path.addLine(to: p1); return }
+    let phi = rotation * .pi / 180, cosP = cos(phi), sinP = sin(phi)
+    let dx = (p0.x - p1.x) / 2, dy = (p0.y - p1.y) / 2
+    let x1 = cosP * dx + sinP * dy, y1 = -sinP * dx + cosP * dy
+    let lambda = (x1 * x1) / (rx * rx) + (y1 * y1) / (ry * ry)
+    if lambda > 1 { rx *= sqrt(lambda); ry *= sqrt(lambda) }
+    let num = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1
+    let den = rx * rx * y1 * y1 + ry * ry * x1 * x1
+    var coef = sqrt(max(0, num / den))
+    if large == sweep { coef = -coef }
+    let cx1 = coef * rx * y1 / ry, cy1 = -coef * ry * x1 / rx
+    let cx = cosP * cx1 - sinP * cy1 + (p0.x + p1.x) / 2
+    let cy = sinP * cx1 + cosP * cy1 + (p0.y + p1.y) / 2
+    func angle(_ ux: CGFloat, _ uy: CGFloat, _ vx: CGFloat, _ vy: CGFloat) -> CGFloat {
+      let a = atan2(ux * vy - uy * vx, ux * vx + uy * vy)
+      return a
+    }
+    let theta1 = angle(1, 0, (x1 - cx1) / rx, (y1 - cy1) / ry)
+    var delta = angle((x1 - cx1) / rx, (y1 - cy1) / ry, (-x1 - cx1) / rx, (-y1 - cy1) / ry)
+    if !sweep && delta > 0 { delta -= 2 * .pi }
+    if sweep && delta < 0 { delta += 2 * .pi }
+    let segments = max(1, Int(ceil(abs(delta) / (.pi / 2))))
+    let step = delta / CGFloat(segments)
+    let k = 4 / 3 * tan(step / 4)
+    func point(_ t: CGFloat) -> (CGPoint, CGPoint) {
+      let cosT = cos(t), sinT = sin(t)
+      let pt = CGPoint(x: cx + rx * cosP * cosT - ry * sinP * sinT, y: cy + rx * sinP * cosT + ry * cosP * sinT)
+      let d = CGPoint(x: -rx * cosP * sinT - ry * sinP * cosT, y: -rx * sinP * sinT + ry * cosP * cosT)
+      return (pt, d)
+    }
+    var t = theta1
+    for _ in 0..<segments {
+      let (a, da) = point(t), (b, db) = point(t + step)
+      path.addCurve(to: b, control1: CGPoint(x: a.x + k * da.x, y: a.y + k * da.y),
+                    control2: CGPoint(x: b.x - k * db.x, y: b.y - k * db.y))
+      t += step
+    }
   }
 }

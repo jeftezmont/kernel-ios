@@ -29,7 +29,9 @@ struct WeaponTuning {
 }
 
 let WEAPON_TUNING: [WeaponTuning] = [
-  WeaponTuning(damage: 32, cooldown: 0.2, bounces: 3, projectiles: 1, speed: 620, life: 1.65),
+  // Disc speed scales with the room (ROOM_SCALE): with aim assist a new throw waits for the last disc
+  // to bounce off a wall, so at 620 the wider room cut its fire rate (and DPS) by ~25 %.
+  WeaponTuning(damage: 32, cooldown: 0.2, bounces: 3, projectiles: 1, speed: rs(620), life: 1.65),
   WeaponTuning(damage: 39, cooldown: 0.31, bounces: 0, projectiles: 1, reflectedDamage: 34),
   WeaponTuning(damage: 11, cooldown: 0.58, bounces: 0, projectiles: 5, speed: 660, life: 0.38,
                spread: 0.073, closeRange: 125, closeCooling: 15, hitStun: 0.25),
@@ -249,7 +251,8 @@ struct ProxyTuning {
   let decoyHp: Double = 1, decoySpeedFactor: Double = 0.7
   struct Attacks { let count = 3; let spread: Double = 0.25, speed: Double = 160, period: Double = 1.2 }
   let attacks = Attacks()
-  struct Laser { let period: Double = 6, warning: Double = 0.8, active: Double = 0.3, width: Double = 11; let damage = 1 }
+  /// The cross laser spans the room, so its width scales with it (area coverage, like trap lanes).
+  struct Laser { let period: Double = 6, warning: Double = 0.8, active: Double = 0.3, width: Double = rs(11); let damage = 1 }
   let laser = Laser()
   let radius: Double = 36, outline: Double = 1, phaseAt: Double = 0.5
   let glitchPixels = 16
@@ -300,8 +303,10 @@ struct Sector2Bosses {
     let hp: Double = 900
     let phaseThreshold: Double = 0.5
     let droneCount: [Int] = [6, 8]
-    let orbitRadius: Double = 140
-    let orbitSpeed: [Double] = [0.9, 1.3]
+    /// Drone ring around the core: widened by √ROOM_SCALE for the bigger room (balance probe: ×1 made
+    /// the fight ~30 % softer, ×ROOM_SCALE ~40 % harder); angular speed divided by it keeps their speed.
+    let orbitRadius: Double = 140 * ROOM_SCALE.squareRoot()
+    let orbitSpeed: [Double] = [0.9 / ROOM_SCALE.squareRoot(), 1.3 / ROOM_SCALE.squareRoot()]
     let droneShotSpeed: Double = 180
     let droneShotInterval: Double = 2
     let droneRadius: Double = 14
@@ -321,7 +326,8 @@ struct Sector2Bosses {
     let zoneCenters: [[Double]] = [[0.24, 0.31], [0.72, 0.3], [0.45, 0.7], [0.79, 0.71]]
     let zoneDrift: [Double] = [34, 24]
     let zoneDriftSpeed: Double = 0.46
-    let ringCount = 18
+    /// 18 in the web game; ×√ROOM_SCALE (21) so the rings press as hard in the bigger room (probe).
+    let ringCount = jsRound(18 * ROOM_SCALE.squareRoot())
     let ringSpeed: Double = 120
     let ringInterval: Double = 2.5
     let lineInterval: Double = 5
@@ -359,7 +365,8 @@ struct Sector3Bosses {
     let radius: Double = 36
     /// Orbit around the room centre: scaled with the room so the copies still spread across it.
     let orbitRadiusByPhase: [Double] = [rs(62), rs(150), rs(180)]
-    let orbitSpeed: Double = 0.22
+    /// rad/s; divided by ROOM_SCALE so the copies keep the web game's speed along the wider orbit.
+    let orbitSpeed: Double = 0.22 / ROOM_SCALE
     let splitOffset: Double = 42
     let spawnSeparation: Double = 68
     let dartSpeed: Double = 170
@@ -378,7 +385,8 @@ struct Sector3Bosses {
     let hp: Double = 900
     let phaseAt: Double = 0.5
     let radius: Double = 33
-    let pillarSize: Double = 60
+    /// Cover, so it scales with the room like the cover templates.
+    let pillarSize: Double = rs(60)
     let pillarColumns: [Double] = [0.33, 0.67]
     let pillarRows: [Double] = [0.28, 0.72]
     let warningTime: [Double] = [0.8, 0.6]
@@ -436,8 +444,9 @@ struct Sector4Bosses {
     let nodeX: [Double] = [0.25, 0.75], nodeY: [Double] = [0.3, 0.7], teleportInterval: Double = 3
     let teleportWarning: Double = 0.45, teleportClearance: Double = 65
     let droneCount = 4, droneShieldMin = 2
-    let droneRadius: Double = 140, droneHitRadius: Double = 14
-    let droneOrbitSpeed: Double = 0.9, droneFireInterval: Double = 2, droneBulletSpeed: Double = 180
+    // Drone ring scaled with the room like BOTNET's; angular speed ÷ROOM_SCALE keeps their speed.
+    let droneRadius: Double = rs(140), droneHitRadius: Double = 14
+    let droneOrbitSpeed: Double = 0.9 / ROOM_SCALE, droneFireInterval: Double = 2, droneBulletSpeed: Double = 180
     let zoneCount = 2
     let zoneRadius: Double = 90, zoneCooling: Double = 10, zoneDriftRadius: Double = 27, zoneDriftSpeed: Double = 0.44
     let heatFloor: Double = 50, arenaScale: Double = 0.7, shrinkDuration: Double = 3
@@ -681,15 +690,18 @@ struct TrapTuning {
   ]
   struct Anchors { let x: [Double] = [0.12, 0.30, 0.50, 0.70, 0.88]; let y: [Double] = [0.19, 0.33, 0.50, 0.67, 0.81]; let clearance: Double = 14 }
   let anchors = Anchors()
-  struct Laser { let on: Double = 2, off: Double = 1.5, halfWidth: Double = 13; let positions: [Double] = [0.32, 0.68] }
+  // iOS rooms are ROOM_SCALE bigger: what is area coverage scales so a trapped room covers the same
+  // share of the floor (beam/lane width ×ROOM_SCALE; glitch tiles, mines and vents by count, and a
+  // little by size, so their total area grows with the room's ROOM_SCALE² — 4/3/2 instead of 3/2/1).
+  struct Laser { let on: Double = 2, off: Double = 1.5, halfWidth: Double = rs(13); let positions: [Double] = [0.32, 0.68] }
   let laser = Laser()
-  struct Stream { let speed: Double = 80, halfWidth: Double = 56; let positions: [Double] = [0.32, 0.68] }
+  struct Stream { let speed: Double = 80, halfWidth: Double = rs(56); let positions: [Double] = [0.32, 0.68] }
   let stream = Stream()
-  struct Vent { let interval: Double = 4, cooling: Double = 15, radius: Double = 60; let count = 1 }
+  struct Vent { let interval: Double = 4, cooling: Double = 15, radius: Double = 60; let count = jsRound(ROOM_SCALE * ROOM_SCALE) }
   let vent = Vent()
-  struct Mines { let count = 2; let armDelay: Double = 1, warning: Double = 0.8, radius: Double = 70 }
+  struct Mines { let count = jsRound(2 * ROOM_SCALE); let armDelay: Double = 1, warning: Double = 0.8, radius: Double = 70 * (1 + (ROOM_SCALE - 1) * 0.25) }
   let mines = Mines()
-  struct Glitch { let count = 3; let size: Double = 72, warning: Double = 0.8, resetTime: Double = 1.5, lightRadius: Double = 220 }
+  struct Glitch { let count = jsRound(3 * ROOM_SCALE); let size: Double = 72 * ROOM_SCALE.squareRoot(), warning: Double = 0.8, resetTime: Double = 1.5, lightRadius: Double = 220 }
   let glitch = Glitch()
   struct Display {
     let aftermath: Double = 0.24
