@@ -43,29 +43,41 @@ struct CameraView {
   var zoomed: Bool
 }
 
-// Target size: about this many CSS pixels per arena unit on touch screens.
+// Target size: about this many points per arena unit on touch screens (same as the web). Rooms on
+// iOS are bigger instead (ROOM_SCALE), so there is more space to move without zooming everything.
 private let TARGET_CSS_SCALE = 0.85
 private let MAX_ZOOM = 1.8
 // The outer wall is stroked at 12 units from the room edge (3 wide); the camera stops 14 units in,
 // so the screen edge is the wall.
 private let WALL_INSET: Double = 14
 
-/// desktopLayout.ts arenaTransform: the whole 1080×600 room fitted above the reserved band.
+/// desktopLayout.ts arenaTransform: the whole W×H room fitted above the reserved band.
 func arenaTransform(_ width: Double, _ height: Double) -> CameraView {
+  fitTransform(width, height, W, H)
+}
+
+/// The web game's 1080×600 (HUD_W×HUD_H) fitted above the reserved band: the HUD canvas, and the
+/// reference the touch zoom is computed from, so ROOM_SCALE makes rooms bigger, not the view smaller.
+func hudTransform(_ width: Double, _ height: Double) -> CameraView {
+  fitTransform(width, height, HUD_W, HUD_H)
+}
+
+private func fitTransform(_ width: Double, _ height: Double, _ w: Double, _ h: Double) -> CameraView {
   let usable = height * (1 - RenderState.shared.bottomReserve)
-  let scale = min(width / W, usable / H)
-  return CameraView(scale: scale, x: (width - W * scale) / 2, y: (usable - H * scale) / 2, zoomed: false)
+  let scale = min(width / w, usable / h)
+  return CameraView(scale: scale, x: (width - w * scale) / 2, y: (usable - h * scale) / 2, zoomed: false)
 }
 
 func touchView(_ g: Game, _ cw: Double, _ ch: Double, _ dt: Double) -> CameraView {
   let cam = RenderState.shared
   let base = arenaTransform(cw, ch)
-  let zoom = min(MAX_ZOOM, max(1, TARGET_CSS_SCALE / base.scale))
-  if zoom <= 1.02 {
+  // Same scale the web game picks for its 1080×600 room; the bigger iOS room just scrolls more.
+  let reference = hudTransform(cw, ch).scale
+  let s = reference * min(MAX_ZOOM, max(1, TARGET_CSS_SCALE / reference))
+  if s <= base.scale * 1.02 {
     cam.camReady = false
     return base
   }
-  let s = base.scale * zoom
   // iOS: the room fills the whole screen. The controls float over the floor (no reserved band),
   // and the camera stops just inside the outer wall line, so nothing past the room is ever shown
   // and the wall outline stays off-screen (doors and their labels still show at the edge).
@@ -149,7 +161,7 @@ func drawAutoAimBracket(_ c: GraphicsContext, _ target: Point?, _ time: Double) 
 // MARK: - Frame
 
 /// Draws one game frame: background, arena, entities, fx, darkness, auto-aim bracket and
-/// offscreen markers, with the touch camera (zoom + follow) scaled from the 1080×600 arena.
+/// offscreen markers, with the touch camera (zoom + follow) over the W×H arena.
 func renderGame(_ c: GraphicsContext, size: CGSize, game: Game, time: Double, touchAssist: Bool, autoTarget: Point?) {
   let state = RenderState.shared
   let w = Double(size.width), h = Double(size.height)
@@ -161,7 +173,7 @@ func renderGame(_ c: GraphicsContext, size: CGSize, game: Game, time: Double, to
   c.fill(Path(CGRect(origin: .zero, size: size)), with: .color(css("#080e16")))
   let view = touchView(game, w, h, dt)
   state.view = view
-  let hud = view.zoomed ? arenaTransform(w, h) : view
+  let hud = hudTransform(w, h)
   state.hud = hud
   var world = c
   world.translateBy(x: view.x, y: view.y)

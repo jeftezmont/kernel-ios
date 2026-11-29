@@ -563,7 +563,7 @@ final class Game {
             let a = away + Double(i) * TAU / Double(group.count)
             // Big groups alternate between two rings so they don't stack on one ellipse.
             let ringScale: Double = group.count > 8 && i % 2 != 0 ? 1.5 : 1
-            return SpawnPoint(x: W / 2 + cos(a) * 230 * ringScale, y: H / 2 + sin(a) * 130 * ringScale, k: k)
+            return SpawnPoint(x: W / 2 + cos(a) * rs(230) * ringScale, y: H / 2 + sin(a) * rs(130) * ringScale, k: k)
           }
           roomSpawns.set(r, list)
           spawns = list

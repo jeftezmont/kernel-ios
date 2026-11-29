@@ -71,7 +71,7 @@ private func spawnPoint(_ g: Game, _ minDistance: Double) -> Point {
   for i in 0..<12 {
     let a = Double(i) * TAU / 12
     for scale in [1.0, 1.5] {
-      let p = Point(x: W / 2 + cos(a) * 230 * scale, y: H / 2 + sin(a) * 130 * scale)
+      let p = Point(x: W / 2 + cos(a) * rs(230) * scale, y: H / 2 + sin(a) * rs(130) * scale)
       if p.x < g.bounds.left + 40 || p.x > g.bounds.right - 40 || p.y < g.bounds.top + 40 || p.y > g.bounds.bottom - 40 { continue }
       if !g.solid(p.x, p.y, 24) { points.append(p) }
     }

@@ -3,9 +3,19 @@ import SwiftUI
 // Shared foundation for the Swift port of KERNEL (web version: jeftezmont/kernel).
 // Every module (Engine, Render, UI) uses these; nobody else redefines them.
 
-/// Logical arena size, same as the web game (src/data/catalog.ts).
-let W: Double = 1080
-let H: Double = 600
+/// iOS rooms are this much bigger than the web game's 1080×600 (more floor to move and dodge on a
+/// phone, where the camera follows the player at a fixed zoom). Room *layout* (cover, spawn rings,
+/// furniture, encounter anchors) scales with it; gameplay sizes (radii, speeds, ranges) do not.
+let ROOM_SCALE: Double = 1.35
+/// Logical arena size: the web game's 1080×600 (src/data/catalog.ts) times ROOM_SCALE.
+let W: Double = 1080 * ROOM_SCALE
+let H: Double = 600 * ROOM_SCALE
+/// The web game's room size, still used as the HUD canvas (boss bar, notices) so on-screen text
+/// keeps its size when the room grows.
+let HUD_W: Double = 1080
+let HUD_H: Double = 600
+/// A web-game room coordinate or arena-spanning distance (1080×600 space) scaled to the iOS room.
+@inline(__always) func rs(_ v: Double) -> Double { v * ROOM_SCALE }
 let TAU: Double = .pi * 2
 
 /// Math.random() equivalent: uniform in 0..<1.

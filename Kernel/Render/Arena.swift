@@ -2,7 +2,8 @@ import SwiftUI
 
 // Port of src/render/arena.ts (touch path: the iOS app is always "tactil").
 // `c` already carries the camera transform (arena units); `hud` carries the whole-room transform
-// used for the boss bar, minimap and notices so they stay on screen while the camera is zoomed.
+// (the web game's 1080×600, HUD_W×HUD_H, fitted to the screen) used for the boss bar and notices,
+// so they stay on screen and keep their size while the camera is zoomed into the bigger room.
 
 /// Touch visuals: shadow blurs are 0 on touch in the web game (VFX_TUNING.mobileShadowScale = 0).
 let RENDER_TOUCH = true
@@ -56,15 +57,32 @@ func arena(_ base: GraphicsContext, _ hud: GraphicsContext, _ g: Game, visible: 
   c.translateBy(x: sin(visualTime * 110) * shake + g.kick.x, y: cos(visualTime * 98) * shake + g.kick.y)
   let pad = 32.0 // Cover the edges even while the camera shakes.
   // Prompt 21: a quieter floor on touch so bullets and enemies stand out on a small screen.
+  // iOS: bigger floor cells (FLOOR_GRID instead of the web's 32) plus a small brighter cross every
+  // second intersection, so the floor reads at phone size without getting busy.
   do {
     var grid = Path()
-    var i = floor((left - pad) / 32) * 32
-    while i < right + pad { grid.move(to: CGPoint(x: i, y: top - pad)); grid.addLine(to: CGPoint(x: i, y: bottom + pad)); i += 32 }
-    var j = floor((top - pad) / 32) * 32
-    while j < bottom + pad { grid.move(to: CGPoint(x: left - pad, y: j)); grid.addLine(to: CGPoint(x: right + pad, y: j)); j += 32 }
+    var i = floor((left - pad) / FLOOR_GRID) * FLOOR_GRID
+    while i < right + pad { grid.move(to: CGPoint(x: i, y: top - pad)); grid.addLine(to: CGPoint(x: i, y: bottom + pad)); i += FLOOR_GRID }
+    var j = floor((top - pad) / FLOOR_GRID) * FLOOR_GRID
+    while j < bottom + pad { grid.move(to: CGPoint(x: left - pad, y: j)); grid.addLine(to: CGPoint(x: right + pad, y: j)); j += FLOOR_GRID }
     var gc = c
     gc.opacity = touch ? 0.4 : 1
     gc.stroke(grid, with: .color(palette.grid), lineWidth: 1)
+    var marks = Path()
+    let major = FLOOR_GRID * 2
+    var mx = floor((left - pad) / major) * major
+    while mx < right + pad {
+      var my = floor((top - pad) / major) * major
+      while my < bottom + pad {
+        marks.move(to: CGPoint(x: mx - 5, y: my)); marks.addLine(to: CGPoint(x: mx + 5, y: my))
+        marks.move(to: CGPoint(x: mx, y: my - 5)); marks.addLine(to: CGPoint(x: mx, y: my + 5))
+        my += major
+      }
+      mx += major
+    }
+    var mc = c
+    mc.opacity = touch ? 0.75 : 1
+    mc.stroke(marks, with: .color(palette.grid), lineWidth: 1.5)
   }
   // Touch never draws the floor dots (arena.ts: `if (!touch)`).
   c.clip(to: Path(CGRect(x: 0, y: 0, width: W, height: H)))
@@ -76,9 +94,9 @@ func arena(_ base: GraphicsContext, _ hud: GraphicsContext, _ g: Game, visible: 
     let radius = age * (f.type == "emp" ? 750 : 80) * mult
     let edge = radius + 24, outer = edge * edge, inner = pow(max(0, radius - 24), 2)
     var ripple = Path()
-    var x = max(32, ceil((f.x - edge) / 32) * 32)
+    var x = max(FLOOR_GRID, ceil((f.x - edge) / FLOOR_GRID) * FLOOR_GRID)
     while x < W && x <= f.x + edge {
-      var y = max(32, ceil((f.y - edge) / 32) * 32)
+      var y = max(FLOOR_GRID, ceil((f.y - edge) / FLOOR_GRID) * FLOOR_GRID)
       while y < H && y <= f.y + edge {
         let squared = (x - f.x) * (x - f.x) + (y - f.y) * (y - f.y)
         if squared <= outer && squared >= inner {
@@ -88,9 +106,9 @@ func arena(_ base: GraphicsContext, _ hud: GraphicsContext, _ g: Game, visible: 
           ripple.addLine(to: CGPoint(x: x, y: y - shift))
           ripple.addLine(to: CGPoint(x: x + 8, y: y))
         }
-        y += 32
+        y += FLOOR_GRID
       }
-      x += 32
+      x += FLOOR_GRID
     }
     var rc = c
     rc.opacity = (1 - age) * 0.45
@@ -215,7 +233,7 @@ func arena(_ base: GraphicsContext, _ hud: GraphicsContext, _ g: Game, visible: 
     }
     if (f.k == .hunter && f.charge > 0.35) || (f.k == .boss && f.charge > 0) {
       let firing = f.k == .boss && f.charge < 1.65
-      c.strokeLine(f.x, f.y, f.x + cos(f.angle) * 1400, f.y + sin(f.angle) * 1400,
+      c.strokeLine(f.x, f.y, f.x + cos(f.angle) * rs(1400), f.y + sin(f.angle) * rs(1400),
                    firing ? css("#ff2a6d") : css("#ff418a83"), firing ? 9 : 1.5)
     }
     arenaPoly(c, f.x, f.y, r, sides, angle, col)
@@ -280,13 +298,13 @@ func arena(_ base: GraphicsContext, _ hud: GraphicsContext, _ g: Game, visible: 
 
   // HUD layers in the whole-room transform.
   if let boss = g.foes.first(where: { $0.k == .boss && $0.hp > 0 }) {
-    hud.fillRect(W * 0.27, 44, W * 0.46, 5, css("#54243b"))
-    hud.fillRect(W * 0.27, 44, (W * 0.46 * Double(boss.hp)) / Double(boss.max), 5, pink)
-    arenaLabel(hud, BOSS_NAMES[g.bossId] ?? "", W / 2, 35, pink)
+    hud.fillRect(HUD_W * 0.27, 44, HUD_W * 0.46, 5, css("#54243b"))
+    hud.fillRect(HUD_W * 0.27, 44, (HUD_W * 0.46 * Double(boss.hp)) / Double(boss.max), 5, pink)
+    arenaLabel(hud, BOSS_NAMES[g.bossId] ?? "", HUD_W / 2, 35, pink)
   }
   // The minimap is drawn by the UI (drawMinimap in its own Canvas, tap → full map).
-  if g.cosmeticToastTime > 0 { arenaLabel(hud, g.cosmeticToast, W / 2, 108, css("#ffc548"), 15) }
-  if g.noticeTime > 0 { arenaLabel(hud, g.notice, W / 2, 82, css("#e7ffff"), 18) }
+  if g.cosmeticToastTime > 0 { arenaLabel(hud, g.cosmeticToast, HUD_W / 2, 108, css("#ffc548"), 15) }
+  if g.noticeTime > 0 { arenaLabel(hud, g.notice, HUD_W / 2, 82, css("#e7ffff"), 18) }
 }
 
 /// roomNames[type] (catalog.ts).
@@ -297,3 +315,6 @@ func roomTypeName(_ t: RoomType) -> String {
 func enemyColor(_ k: Kind) -> String {
   enemies[k].color
 }
+
+/// Floor cell size in arena units (the web game uses 32; bigger on iOS so it reads at phone size).
+let FLOOR_GRID: Double = 48

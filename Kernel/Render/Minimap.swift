@@ -228,7 +228,7 @@ func drawMinimap(_ base: GraphicsContext, size: CGSize, game g: Game) {
 func drawMinimapHud(_ c: GraphicsContext, _ g: Game, touch: Bool, time: Double) {
   let (rooms, current) = mapRooms(g)
   guard let L = minimapLayout(g, rooms) else { return }
-  let right = W - 34
+  let right = HUD_W - 34
   drawMinimapBox(c, g, rooms, current, L, left: right - L.width, top: 14, time: time)
 }
 

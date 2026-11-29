@@ -39,18 +39,20 @@ func drawRipperdocRoom(_ c: GraphicsContext, _ game: Game) {
   c.fill(rectPath(12, 12, W - 24, H - 24), with: .radialGradient(
     Gradient(stops: [.init(color: css("#ff965c36"), location: 0), .init(color: css("#a8445850"), location: 0.45),
                      .init(color: css("#a8445800"), location: 1)]),
-    center: CGPoint(x: x, y: y + 32), startRadius: 20, endRadius: 340))
+    center: CGPoint(x: x, y: y + 32), startRadius: 20, endRadius: rs(340)))
 
-  c.strokeRect(x - 140, 57, 280, 49, css("#684660"), 2)
-  c.fillRect(x - 139, 58, 278, 47, css("#151327"))
-  fillText(c.glowing(warm, 16), "R I P P E R D O C", x, 90, warm, size: 25, weight: .bold)
+  // Furniture keeps its size; its place in the room scales with ROOM_SCALE (web: sign top at 57).
+  let signTop = rs(57)
+  c.strokeRect(x - 140, signTop, 280, 49, css("#684660"), 2)
+  c.fillRect(x - 139, signTop + 1, 278, 47, css("#151327"))
+  fillText(c.glowing(warm, 16), "R I P P E R D O C", x, signTop + 33, warm, size: 25, weight: .bold)
 
   let stock = game.stock
   for i in stock.indices {
     let slotX = x + (Double(i) - Double(stock.count - 1) / 2) * 72
     let sold = game.sold.contains(i)
     let color = sold ? css("#4f424b") : css(["#bdff6d", "#55f5ff", "#ff70b2"][i % 3])
-    let side = x + (i % 2 == 1 ? 204 : -204)
+    let side = x + (i % 2 == 1 ? rs(204) : -rs(204))
     let level = y - 43 + floor(Double(i) / 2) * 53
     c.fillRect(side - 52, level, 104, 46, css("#17151fee"))
     c.strokeRect(side - 52, level, 104, 46, css("#795364"), 2)

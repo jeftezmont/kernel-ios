@@ -357,7 +357,8 @@ struct Sector3Bosses {
     let splitDuration: Double = 0.5
     let sizeByPhase: [Double] = [1, 0.7, 0.5]
     let radius: Double = 36
-    let orbitRadiusByPhase: [Double] = [62, 150, 180]
+    /// Orbit around the room centre: scaled with the room so the copies still spread across it.
+    let orbitRadiusByPhase: [Double] = [rs(62), rs(150), rs(180)]
     let orbitSpeed: Double = 0.22
     let splitOffset: Double = 42
     let spawnSeparation: Double = 68
@@ -604,9 +605,9 @@ struct NullwallRoomTuning {
   let wallInset: Double = 12
   let markHalfWidth: Double = 52
   let chest = Point(x: W / 2, y: H / 2)
-  struct Fragments { let x: Double = W / 2 - 190, y: Double = H / 2; let amount = 5; let pickupRadius: Double = 25 }
+  struct Fragments { let x: Double = W / 2 - rs(190), y: Double = H / 2; let amount = 5; let pickupRadius: Double = 25 }
   let fragments = Fragments()
-  struct Terminal { let x: Double = W / 2 + 190, y: Double = H / 2, interactRadius: Double = 78 }
+  struct Terminal { let x: Double = W / 2 + rs(190), y: Double = H / 2, interactRadius: Double = 78 }
   let terminal = Terminal()
   struct Visual {
     let crack: [[Double]] = [[-1, 0], [-0.64, 0.24], [-0.27, 0.10], [0.04, 0.48], [0.34, 0.16], [0.61, 0.30], [1, 0]]
@@ -622,18 +623,24 @@ enum GenericRoomTemplate: String, CaseIterable, Codable {
   case open, pillars, corridor, lShape, ring, cross
 }
 
+/// Generic cover, written in the web game's 1080×600 coordinates and scaled to the iOS room
+/// (uniformly, so the templates keep their proportions).
+private func cv(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> Box {
+  Box(x: rs(x), y: rs(y), w: rs(w), h: rs(h))
+}
+
 struct RoomCoverTable {
   let open: [Box] = []
   let pillars: [Box] = [
-    Box(x: 252, y: 145, w: 66, h: 66), Box(x: 762, y: 145, w: 66, h: 66),
-    Box(x: 252, y: 389, w: 66, h: 66), Box(x: 762, y: 389, w: 66, h: 66),
+    cv(252, 145, 66, 66), cv(762, 145, 66, 66),
+    cv(252, 389, 66, 66), cv(762, 389, 66, 66),
   ]
-  let corridor: [Box] = [Box(x: 253, y: 146, w: 574, h: 40), Box(x: 253, y: 414, w: 574, h: 40)]
-  let lShape: [Box] = [Box(x: 342, y: 386, w: 397, h: 47), Box(x: 342, y: 166, w: 47, h: 267)]
-  let ring: [Box] = [Box(x: 398, y: 220, w: 284, h: 160)]
+  let corridor: [Box] = [cv(253, 146, 574, 40), cv(253, 414, 574, 40)]
+  let lShape: [Box] = [cv(342, 386, 397, 47), cv(342, 166, 47, 267)]
+  let ring: [Box] = [cv(398, 220, 284, 160)]
   let cross: [Box] = [
-    Box(x: 161, y: 100, w: 252, h: 105), Box(x: 667, y: 100, w: 252, h: 105),
-    Box(x: 161, y: 395, w: 252, h: 105), Box(x: 667, y: 395, w: 252, h: 105),
+    cv(161, 100, 252, 105), cv(667, 100, 252, 105),
+    cv(161, 395, 252, 105), cv(667, 395, 252, 105),
   ]
   subscript(t: GenericRoomTemplate) -> [Box] {
     switch t {
@@ -651,7 +658,8 @@ struct RoomTemplatesTuning {
   let cover = RoomCoverTable()
   let templatesPerHalf = 3
   let rewardClearance: Double = 36
-  let rewardOffset: Double = 128
+  /// Distance from the centre (1080×600 value scaled with the room, so it still clears the ring).
+  let rewardOffset: Double = rs(128)
 }
 let ROOM_TEMPLATES = RoomTemplatesTuning()
 
@@ -708,7 +716,8 @@ struct ShopTuning {
   let backupHeat: Double = 0
   let repairHearts = 1, empCharges = 1, stashSlots = 1
   let interactionRadius: Double = 70
-  let npcY: Double = H / 2 - 136, counterY: Double = H / 2 - 103, counterWidth: Double = 312, counterHeight: Double = 48
+  // Positions and the counter's length scale with the room (ROOM_SCALE); its depth does not.
+  let npcY: Double = H / 2 - rs(136), counterY: Double = H / 2 - rs(103), counterWidth: Double = rs(312), counterHeight: Double = 48
 }
 let SHOP_TUNING = ShopTuning()
 

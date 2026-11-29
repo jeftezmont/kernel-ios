@@ -21,7 +21,8 @@ struct TouchControlsView: View {
     GeometryReader { geo in
       let size = geo.size
       let k = scale.k
-      let stick = min(max(96, size.width * 0.22), 132 * k)
+      // Lighter controls: a smaller footprint so more of the arena shows (was 22 % / 132 pt).
+      let stick = min(max(88, size.width * 0.18), 116 * k)
       let restCenter = CGPoint(x: 14 + stick / 2, y: size.height - 20 - stick / 2)
       let aimCenter = CGPoint(x: size.width - 14 - stick / 2, y: size.height - 20 - stick / 2)
       let dimmed = now < model.weaponSelectorUntil
@@ -39,22 +40,24 @@ struct TouchControlsView: View {
         StickView(knob: stickKnob, size: stick, fire: false, showHint: model.showStickHints)
           .position(stickCenter ?? restCenter)
           .allowsHitTesting(false)
-          .opacity(dimmed ? 0.28 : 1)
+          // Faint at rest (it appears wherever the thumb lands anyway), full while moving.
+          .opacity(dimmed ? 0.28 : (stickCenter != nil ? 1 : 0.4))
 
         // Aim / fire pad
         StickView(knob: aimKnob, size: stick, fire: true, showHint: model.showStickHints)
           .gesture(aimGesture())
           .position(aimCenter)
-          .opacity(dimmed ? 0.28 : 1)
+          .opacity(dimmed ? 0.28 : (aimOrigin != nil ? 1 : 0.6))
           .accessibilityElement()
           .accessibilityLabel("Apuntar y disparar")
 
         actionButtons(aimCenter: aimCenter, stick: stick, k: k)
-          .opacity(dimmed ? 0.28 : 1)
+          .opacity(dimmed ? 0.28 : 0.88)
 
         weaponStrip(k: k)
           .frame(width: max(0, size.width - 2 * (stick + 26)))
-          .position(x: size.width / 2, y: size.height - 8 - 30 * k)
+          .position(x: size.width / 2, y: size.height - 8 - 26 * k)
+          .opacity(0.85)
       }
     }
     .onChange(of: stickActive) { _, on in if !on { resetStick() } }
@@ -130,7 +133,7 @@ struct TouchControlsView: View {
     let cd = min(1, max(0, g.blinkCD) / max(0.0001, g.blinkCooldown))
     let disc = UIBridge.discInFlight(g)
     let ready = usarReady(g)
-    let saltoSize = 70 * k, smallSize = 56 * k
+    let saltoSize = 60 * k, smallSize = 48 * k
 
     TouchDownButton(action: { model.juego("salto") }) { pressed in
       ZStack {
@@ -148,7 +151,7 @@ struct TouchControlsView: View {
       .shadow(color: UITone.cyanHot.opacity(0.2), radius: 9)
       .scaleEffect(pressed ? 0.94 : 1)
     }
-    .position(x: left - 82 * k + saltoSize / 2, y: top + 36 * k + saltoSize / 2)
+    .position(x: left - 70 * k + saltoSize / 2, y: top + 30 * k + saltoSize / 2)
     .accessibilityLabel("Salto")
 
     TouchDownButton(action: { if g.emp > 0 { model.juego("pem") } }) { pressed in
@@ -170,7 +173,7 @@ struct TouchControlsView: View {
       .opacity(g.emp == 0 ? 0.45 : 1)
       .scaleEffect(pressed ? 0.94 : 1)
     }
-    .position(x: left - 14 * k + smallSize / 2, y: top - 56 * k + smallSize / 2)
+    .position(x: left - 14 * k + smallSize / 2, y: top - 48 * k + smallSize / 2)
     .accessibilityLabel("PEM, \(g.emp) cargas")
 
     Button { model.juego("usar") } label: {
@@ -188,7 +191,7 @@ struct TouchControlsView: View {
       .contentShape(Circle())
     }
     .buttonStyle(.plain)
-    .position(x: left + max(52 * k, stick - 68 * k) + smallSize / 2, y: top - 64 * k + smallSize / 2)
+    .position(x: left + max(52 * k, stick - 68 * k) + smallSize / 2, y: top - 54 * k + smallSize / 2)
     .accessibilityLabel("Usar")
   }
 
@@ -202,7 +205,7 @@ struct TouchControlsView: View {
 
   private func weaponStrip(k: CGFloat) -> some View {
     let g = game
-    let slotW = (scale.isCompact ? 48 : 58) * k, slotH = (scale.isCompact ? 48 : 54) * k
+    let slotW = (scale.isCompact ? 42 : 52) * k, slotH = (scale.isCompact ? 42 : 48) * k
     let mark = UIBridge.markLabel(g)
     // One glass container for the whole strip: rendered together (cheaper) without merging shapes.
     return GlassEffectContainer(spacing: 2) { HStack(alignment: .bottom, spacing: 8) {
@@ -273,7 +276,7 @@ struct TouchControlsView: View {
           Text("INV").font(.mono(9 * k, .semibold)).tracking(1.2)
         }
         .foregroundStyle(UITone.c)
-        .frame(width: (scale.isCompact ? 48 : 52) * k, height: slotH)
+        .frame(width: (scale.isCompact ? 42 : 48) * k, height: slotH)
         .neonGlass(UITone.c, strength: 0.12, in: RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(Color(hex: "#37636d"), lineWidth: 1))
         .contentShape(Rectangle())

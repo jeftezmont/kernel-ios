@@ -30,8 +30,10 @@ struct DifficultyTable {
 let DIFFICULTY = DifficultyTable()
 
 /// Never more than this many mobs at once in a normal combat room.
-let MAX_ROOM_MOBS = 16
-/// With aim assist (touch or desktop) or auto-fire on, rooms get this many more mobs.
+/// iOS: 21 instead of the web's 16, since rooms are ROOM_SCALE bigger.
+let MAX_ROOM_MOBS = 21
+/// iOS rooms are ROOM_SCALE bigger, so normal combat rooms get this many more mobs to fill the floor.
+let ROOM_MOB_SCALE: Double = 1.3/// With aim assist (touch or desktop) or auto-fire on, rooms get this many more mobs.
 let ASSIST_MOBS: Double = 1.3
 
 private let DIFFICULTY_KEY = "kernel-difficulty"
@@ -46,7 +48,7 @@ func writeDifficulty(_ d: Difficulty) {
 /// Scale a spawn list: fewer by trimming, more by repeating the room's own mix.
 func scaleGroup<T>(_ group: [T], _ d: Difficulty, _ extra: Double = 1) -> [T] {
   if group.isEmpty { return group }
-  let target = max(1, min(MAX_ROOM_MOBS, jsRound(Double(group.count) * DIFFICULTY[d].mobs * extra)))
+  let target = max(1, min(MAX_ROOM_MOBS, jsRound(Double(group.count) * DIFFICULTY[d].mobs * extra * ROOM_MOB_SCALE)))
   if target <= group.count { return Array(group.prefix(target)) }
   var out = group
   var i = 0

@@ -2,7 +2,9 @@ import Foundation
 
 // Port of src/data/sectorRooms.ts
 // Prompt 37 · Sector room geometry + floor-generation tuning.
-// Covers are axis-aligned boxes in the 1080×600 arena. Rules every template follows:
+// Covers are axis-aligned boxes written in the web game's 1080×600 arena; `box` scales them by
+// ROOM_SCALE (uniformly, thickness included, so joins and proportions stay exact). In 1080×600
+// terms, rules every template follows:
 // - 70 px free along every wall;
 // - the four door approaches (140 px corridors from each wall centre to the middle) stay walkable,
 //   so all cover lives in the four quadrants x∈[70,470]∪[610,1010] × y∈[70,230]∪[370,530];
@@ -12,23 +14,24 @@ import Foundation
 /// Same shape as levels/floor.ts `Box`.
 private typealias Cover = Box
 
+/// A cover box in 1080×600 coordinates, scaled to the iOS room.
 private func box(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> Box {
-  Box(x: x, y: y, w: w, h: h)
+  Box(x: rs(x), y: rs(y), w: rs(w), h: rs(h))
 }
 
 // Mirror a top-left-quadrant box into all four quadrants.
 private func mirror4(_ boxes: Cover...) -> [Cover] {
   boxes.flatMap { b in [
     b,
-    box(W - b.x - b.w, b.y, b.w, b.h),
-    box(b.x, H - b.y - b.h, b.w, b.h),
-    box(W - b.x - b.w, H - b.y - b.h, b.w, b.h),
+    Box(x: W - b.x - b.w, y: b.y, w: b.w, h: b.h),
+    Box(x: b.x, y: H - b.y - b.h, w: b.w, h: b.h),
+    Box(x: W - b.x - b.w, y: H - b.y - b.h, w: b.w, h: b.h),
   ] }
 }
 
 // Point-symmetric copy (180° rotation): asymmetric quadrants, still fair.
 private func rotate2(_ boxes: Cover...) -> [Cover] {
-  boxes.flatMap { b in [b, box(W - b.x - b.w, H - b.y - b.h, b.w, b.h)] }
+  boxes.flatMap { b in [b, Box(x: W - b.x - b.w, y: H - b.y - b.h, w: b.w, h: b.h)] }
 }
 
 /// keyof typeof SECTOR_ROOM_TEMPLATES
