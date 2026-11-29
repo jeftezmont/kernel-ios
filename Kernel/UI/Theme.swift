@@ -1,0 +1,399 @@
+import SwiftUI
+
+// UI theme for the KERNEL port: the web's dark neon look (src/style.css, src/mobile.css).
+// Brand colours come from Shared/Core.swift (`Neon`); these are the extra UI tokens.
+
+enum UITone {
+  static let c = Color(hex: "#53f8ed")        // --c (primary accent in the DOM)
+  static let mut = Color(hex: "#91a0ad")      // --mut
+  static let cyanHot = Color(hex: "#00f0ff")  // --cyan
+  static let pinkHot = Color(hex: "#ff347b")  // --pink
+  static let ink = Color(hex: "#ebf0f4")      // --ink
+  static let line = Color(hex: "#34505c")     // --line
+  static let panel2 = Color(hex: "#0b131b")   // --panel-2
+  static let card = Color(hex: "#0e1720")
+  static let cardEdge = Color(hex: "#3a5661")
+  static let bar = Color(hex: "#0a121b")
+  static let rule = Color(hex: "#233540")
+  static let tabEdge = Color(hex: "#2c3e48")
+  static let tabText = Color(hex: "#9fb2bc")
+  static let body = Color(hex: "#b6c6cf")
+  static let statsBg = Color(hex: "#0c1118")
+  static let statsEdge = Color(hex: "#28343f")
+  static let label = Color(hex: "#90a1ae")
+  static let heatWarm = Color(hex: "#ffc456")
+  static let heatCool = Color(hex: "#79dfff")
+  static let heatHot = Color(hex: "#ff537f")
+  static let heartLit = Color(hex: "#ff4a7d")
+  static let heartEmpty = Color(hex: "#4f3247")
+  static let shield = Color(hex: "#ffcf5c")
+  static let bgDeep = Color(hex: "#05070b")
+  static let pageBg = Color(hex: "#070a0f")
+}
+
+/// IBM Plex Mono stands in as the system monospaced design.
+extension Font {
+  static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular, italic: Bool = false) -> Font {
+    let f = Font.system(size: size, weight: weight, design: .monospaced)
+    return italic ? f.italic() : f
+  }
+}
+
+/// iPad gets larger touch targets and type; iPhone stays compact.
+struct UIScale {
+  let size: CGSize
+  var isPad: Bool { min(size.width, size.height) >= 700 }
+  var isCompact: Bool { size.height < 400 }
+  /// General multiplier for HUD and controls.
+  var k: CGFloat { isPad ? 1.3 : (isCompact ? 0.92 : 1) }
+  var target: CGFloat { isPad ? 56 : 44 }
+}
+
+// MARK: - Backgrounds
+
+/// Grid + scanlines like the web's `.viewport` and `.scan`.
+struct GridBackground: View {
+  var spacing: CGFloat = 44
+  var body: some View {
+    Canvas { c, size in
+      var grid = Path()
+      var x: CGFloat = 0
+      while x <= size.width { grid.move(to: CGPoint(x: x, y: 0)); grid.addLine(to: CGPoint(x: x, y: size.height)); x += spacing }
+      var y: CGFloat = 0
+      while y <= size.height { grid.move(to: CGPoint(x: 0, y: y)); grid.addLine(to: CGPoint(x: size.width, y: y)); y += spacing }
+      c.stroke(grid, with: .color(Neon.cyan.opacity(0.06)), lineWidth: 1)
+    }
+    .allowsHitTesting(false)
+  }
+}
+
+struct ScanlinesOverlay: View {
+  var opacity: Double = 0.16
+  var body: some View {
+    Canvas { c, size in
+      var y: CGFloat = 0
+      var p = Path()
+      while y < size.height { p.addRect(CGRect(x: 0, y: y, width: size.width, height: 1)); y += 3 }
+      c.fill(p, with: .color(.black.opacity(opacity)))
+    }
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+}
+
+// MARK: - Buttons
+
+enum NeonButtonKind { case primary, normal, quiet, danger, lime }
+
+struct NeonButtonStyle: ButtonStyle {
+  var kind: NeonButtonKind = .normal
+  var minHeight: CGFloat = 44
+  var fullWidth = false
+  @Environment(\.isEnabled) private var enabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    let pressed = configuration.isPressed
+    return configuration.label
+      .font(.mono(13, kind == .primary ? .heavy : .semibold))
+      .tracking(1.1)
+      .foregroundStyle(fg)
+      .padding(.horizontal, kind == .quiet ? 4 : 16)
+      .frame(minHeight: minHeight)
+      .frame(maxWidth: fullWidth ? .infinity : nil)
+      .background(bg(pressed))
+      .overlay(
+        RoundedRectangle(cornerRadius: 2)
+          .strokeBorder(edge, lineWidth: kind == .quiet || kind == .primary ? 0 : 1)
+      )
+      .clipShape(RoundedRectangle(cornerRadius: 2))
+      .shadow(color: kind == .primary ? Neon.cyan.opacity(0.15) : .clear, radius: 12)
+      .opacity(enabled ? 1 : 0.4)
+      .contentShape(Rectangle())
+  }
+
+  private var fg: Color {
+    switch kind {
+    case .primary: return Color(hex: "#051718")
+    case .quiet: return Color(hex: "#b4c0cd")
+    case .danger: return Neon.pink
+    case .lime: return Color(hex: "#d5e6c4")
+    case .normal: return UITone.ink
+    }
+  }
+  private func bg(_ pressed: Bool) -> Color {
+    switch kind {
+    case .primary: return pressed ? Color(hex: "#a5fff8") : UITone.c
+    case .quiet: return .clear
+    case .lime: return Color(hex: "#111b0e")
+    default: return pressed ? Color(hex: "#13222c") : Color(hex: "#0a121b")
+    }
+  }
+  private var edge: Color {
+    switch kind {
+    case .danger: return Neon.pink.opacity(0.7)
+    case .lime: return Color(hex: "#3a5530")
+    default: return UITone.line
+    }
+  }
+}
+
+/// Fires on touch-down (the web binds SALTO / PEM / power-up to pointerdown, not click).
+struct TouchDownButton<Label: View>: View {
+  let action: () -> Void
+  @ViewBuilder let label: (Bool) -> Label
+  @GestureState private var pressed = false
+  @State private var fired = false
+
+  var body: some View {
+    label(pressed)
+      .contentShape(Rectangle())
+      .gesture(
+        DragGesture(minimumDistance: 0)
+          .updating($pressed) { _, s, _ in s = true }
+          .onChanged { _ in if !fired { fired = true; action() } }
+          .onEnded { _ in fired = false }
+      )
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction { action() }
+  }
+}
+
+// MARK: - Menu shell (Prompt 33): top bar with title or numbered tabs + X
+
+struct ShellTab: Identifiable, Equatable {
+  let id: String
+  let label: String
+  var count: Int? = nil
+}
+
+struct MenuShell<Content: View, Trailing: View>: View {
+  var title: String
+  var tabs: [ShellTab] = []
+  var current: String = ""
+  var onTab: (String) -> Void = { _ in }
+  var onClose: (() -> Void)?
+  @ViewBuilder var trailing: () -> Trailing
+  @ViewBuilder var content: () -> Content
+
+  var body: some View {
+    VStack(spacing: 0) {
+      HStack(spacing: 8) {
+        if tabs.isEmpty {
+          Text(title)
+            .font(.mono(20, .bold, italic: true))
+            .tracking(-0.5)
+            .foregroundStyle(UITone.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+        } else {
+          ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+              ForEach(Array(tabs.enumerated()), id: \.element.id) { i, tab in
+                TabChip(index: i + 1, label: tab.label, on: tab.id == current, count: tab.count) { onTab(tab.id) }
+              }
+            }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        trailing()
+        if let onClose {
+          Button(action: onClose) {
+            Text("✕").font(.mono(16, .semibold)).frame(width: 48, height: 44)
+          }
+          .buttonStyle(CloseButtonStyle())
+          .accessibilityLabel("Cerrar")
+        }
+      }
+      .padding(.horizontal, 12)
+      .padding(.vertical, 8)
+      .background(UITone.bar)
+      .overlay(alignment: .bottom) { Rectangle().fill(UITone.rule).frame(height: 1) }
+      content()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    .background(UITone.bgDeep)
+  }
+}
+
+extension MenuShell where Trailing == EmptyView {
+  init(title: String, tabs: [ShellTab] = [], current: String = "", onTab: @escaping (String) -> Void = { _ in },
+       onClose: (() -> Void)?, @ViewBuilder content: @escaping () -> Content) {
+    self.title = title; self.tabs = tabs; self.current = current; self.onTab = onTab; self.onClose = onClose
+    self.trailing = { EmptyView() }; self.content = content
+  }
+}
+
+struct CloseButtonStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .foregroundStyle(configuration.isPressed ? UITone.pinkHot : UITone.ink)
+      .overlay(Rectangle().strokeBorder(configuration.isPressed ? UITone.pinkHot : UITone.line, lineWidth: 1))
+      .contentShape(Rectangle())
+  }
+}
+
+struct TabChip: View {
+  let index: Int
+  let label: String
+  let on: Bool
+  var count: Int? = nil
+  let action: () -> Void
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 7) {
+        Text("\(index)")
+          .font(.mono(11, .semibold))
+          .frame(width: 18, height: 18)
+          .overlay(Rectangle().strokeBorder(lineWidth: 1))
+        Text(label).font(.mono(13, .semibold)).lineLimit(1)
+        if let count { Text("\(count)").font(.mono(10)).opacity(0.7) }
+      }
+      .padding(.horizontal, 12)
+      .frame(minHeight: 44)
+      .foregroundStyle(on ? Neon.cyan : UITone.tabText)
+      .background(on ? Neon.cyan.opacity(0.08) : .clear)
+      .overlay(Rectangle().strokeBorder(on ? Neon.cyan : UITone.tabEdge, lineWidth: 1))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(label)
+    .accessibilityAddTraits(on ? [.isSelected] : [])
+  }
+}
+
+/// A toggle row styled like the web's `label.selector` with a checkbox.
+struct NeonToggleRow: View {
+  let label: String
+  @Binding var isOn: Bool
+  var body: some View {
+    Button { isOn.toggle() } label: {
+      HStack(spacing: 12) {
+        ZStack {
+          Rectangle().strokeBorder(isOn ? UITone.c : UITone.line, lineWidth: 1)
+          if isOn { Rectangle().fill(UITone.c).padding(5) }
+        }
+        .frame(width: 22, height: 22)
+        Text(label).font(.mono(14)).foregroundStyle(UITone.ink)
+        Spacer(minLength: 0)
+      }
+      .padding(.horizontal, 12)
+      .frame(minHeight: 48)
+      .background(UITone.panel2)
+      .overlay(Rectangle().strokeBorder(UITone.rule, lineWidth: 1))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(label)
+    .accessibilityValue(isOn ? "Activado" : "Desactivado")
+  }
+}
+
+/// Segmented choice row (stands in for the web's <select>).
+struct NeonChoiceRow<ID: Hashable>: View {
+  let label: String
+  let options: [(id: ID, title: String)]
+  @Binding var selection: ID
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text(label.uppercased()).font(.mono(10, .semibold)).tracking(1.7).foregroundStyle(UITone.label)
+      ScrollView(.horizontal, showsIndicators: false) {
+        HStack(spacing: 6) {
+          ForEach(options, id: \.id) { option in
+            let on = option.id == selection
+            Button { selection = option.id } label: {
+              Text(option.title)
+                .font(.mono(13, on ? .bold : .regular))
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .foregroundStyle(on ? Neon.cyan : UITone.ink)
+                .background(on ? Neon.cyan.opacity(0.08) : UITone.panel2)
+                .overlay(Rectangle().strokeBorder(on ? Neon.cyan : UITone.line, lineWidth: 1))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? [.isSelected] : [])
+          }
+        }
+      }
+    }
+  }
+}
+
+/// "eyebrow" line: ── TEXT
+struct Eyebrow: View {
+  let text: String
+  var color: Color = UITone.c
+  var body: some View {
+    HStack(spacing: 10) {
+      Rectangle().fill(color).frame(width: 28, height: 2)
+      Text(text).font(.mono(12, .semibold)).tracking(1.7).foregroundStyle(color)
+    }
+  }
+}
+
+/// Pixel heart / shield from the web HUD (`.heart`, `.shield` clip-paths).
+struct PixelHeart: Shape {
+  func path(in r: CGRect) -> Path {
+    let pts: [(CGFloat, CGFloat)] = [
+      (0, 18), (14, 18), (14, 4), (40, 4), (40, 18), (58, 18), (58, 4), (86, 4), (86, 18), (100, 18),
+      (100, 53), (86, 53), (86, 68), (71, 68), (71, 82), (57, 82), (57, 96), (43, 96), (43, 82),
+      (29, 82), (29, 68), (14, 68), (14, 53), (0, 53),
+    ]
+    var p = Path()
+    for (i, q) in pts.enumerated() {
+      let pt = CGPoint(x: r.minX + q.0 / 100 * r.width, y: r.minY + q.1 / 100 * r.height)
+      if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+    }
+    p.closeSubpath()
+    return p
+  }
+}
+
+struct PixelShield: Shape {
+  func path(in r: CGRect) -> Path {
+    var p = Path()
+    let pts: [(CGFloat, CGFloat)] = [(5, 8), (95, 8), (88, 65), (50, 98), (12, 65)]
+    for (i, q) in pts.enumerated() {
+      let pt = CGPoint(x: r.minX + q.0 / 100 * r.width, y: r.minY + q.1 / 100 * r.height)
+      if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+    }
+    p.closeSubpath()
+    return p
+  }
+}
+
+struct HeartIcon: View {
+  var empty = false
+  var size: CGFloat = 20
+  var body: some View {
+    PixelHeart()
+      .fill(empty
+            ? AnyShapeStyle(UITone.heartEmpty)
+            : AnyShapeStyle(LinearGradient(stops: [
+                .init(color: Color(hex: "#ffa7c3"), location: 0), .init(color: Color(hex: "#ffa7c3"), location: 0.24),
+                .init(color: Color(hex: "#ff4a7d"), location: 0.24), .init(color: Color(hex: "#ff4a7d"), location: 0.72),
+                .init(color: Color(hex: "#c62f61"), location: 0.72), .init(color: Color(hex: "#c62f61"), location: 1),
+              ], startPoint: .top, endPoint: .bottom)))
+      .frame(width: size, height: size)
+  }
+}
+
+struct ShieldIcon: View {
+  var size: CGFloat = 20
+  var body: some View {
+    PixelShield()
+      .fill(LinearGradient(stops: [
+        .init(color: Color(hex: "#ffe59a"), location: 0), .init(color: Color(hex: "#ffe59a"), location: 0.5),
+        .init(color: Color(hex: "#ffa931"), location: 0.5), .init(color: Color(hex: "#ffa931"), location: 1),
+      ], startPoint: .leading, endPoint: .trailing))
+      .frame(width: size, height: size)
+  }
+}
+
+/// JS `String(n).padStart(width, "0")` for numbers shown in the HUD.
+func uiPad(_ value: Int, _ width: Int) -> String {
+  let s = String(value)
+  return s.count >= width ? s : String(repeating: "0", count: width - s.count) + s
+}

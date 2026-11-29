@@ -1,0 +1,176 @@
+import SwiftUI
+
+// Port of src/render/touchCamera.ts + src/render/desktopLayout.ts (arenaTransform) and the frame
+// composition of src/main.ts (frame → arena, bracket, offscreen markers).
+// Prompt 21 · Touch camera: the camera zooms in and follows the player, with arrows at the screen
+// edge for enemies out of view and a bracket on the auto-aim target. Sizes are in points (CSS px).
+
+/// Render-side state that survives between frames (camera smoothing, pilot motion, frame clock).
+final class RenderState {
+  static let shared = RenderState()
+  /// Camera centre in arena units.
+  var camX: Double = W / 2
+  var camY: Double = H / 2
+  var camReady = false
+  /// Last `time` passed to renderGame (for dt).
+  var lastTime: Double? = nil
+  /// Band kept free at the bottom of the screen for the touch weapon strip, in points
+  /// (main.ts: min(0.18, 58 / h) of the height in landscape). The UI can change it.
+  var bottomReservePoints: Double = 58
+  /// Fraction of the height reserved at the bottom (derived every frame).
+  var bottomReserve: Double = 0
+  /// Previous player position, to know whether the pilot is moving (cosmetic-visuals drawGamePilot).
+  var pilotPrevious: Point? = nil
+  /// Last view, so the UI can map taps (screen point → arena point) like pointInArena.
+  var view = CameraView(scale: 1, x: 0, y: 0, zoomed: false)
+  /// Whole-room HUD transform of the last frame (minimap hit-testing on touch).
+  var hud = CameraView(scale: 1, x: 0, y: 0, zoomed: false)
+
+  /// Screen point → arena point with the last frame's camera.
+  func arenaPoint(_ p: CGPoint) -> Point {
+    Point((Double(p.x) - view.x) / view.scale, (Double(p.y) - view.y) / view.scale)
+  }
+  /// Screen point → arena point in the whole-room HUD transform (minimap taps).
+  func hudPoint(_ p: CGPoint) -> Point {
+    Point((Double(p.x) - hud.x) / hud.scale, (Double(p.y) - hud.y) / hud.scale)
+  }
+}
+
+struct CameraView {
+  var scale: Double
+  var x: Double
+  var y: Double
+  var zoomed: Bool
+}
+
+// Target size: about this many CSS pixels per arena unit on touch screens.
+private let TARGET_CSS_SCALE = 0.85
+private let MAX_ZOOM = 1.8
+// Let the walls show a little past the room edge when the camera reaches it.
+private let EDGE_MARGIN: Double = 28
+
+/// desktopLayout.ts arenaTransform: the whole 1080×600 room fitted above the reserved band.
+func arenaTransform(_ width: Double, _ height: Double) -> CameraView {
+  let usable = height * (1 - RenderState.shared.bottomReserve)
+  let scale = min(width / W, usable / H)
+  return CameraView(scale: scale, x: (width - W * scale) / 2, y: (usable - H * scale) / 2, zoomed: false)
+}
+
+func touchView(_ g: Game, _ cw: Double, _ ch: Double, _ dt: Double) -> CameraView {
+  let cam = RenderState.shared
+  let base = arenaTransform(cw, ch)
+  let zoom = min(MAX_ZOOM, max(1, TARGET_CSS_SCALE / base.scale))
+  if zoom <= 1.02 {
+    cam.camReady = false
+    return base
+  }
+  let s = base.scale * zoom
+  let usable = ch * (1 - cam.bottomReserve)
+  let viewW = cw / s, viewH = usable / s
+  // The camera may look past the walls (the floor keeps going) so the player never ends up under
+  // the thumb controls at the screen edges: up to 30 % of the view sideways, 18 % vertically.
+  func clampAxis(_ v: Double, _ view: Double, _ size: Double, _ slack: Double) -> Double {
+    let margin = max(EDGE_MARGIN, view * slack)
+    return view >= size + margin * 2 ? size / 2 : max(view / 2 - margin, min(size - view / 2 + margin, v))
+  }
+  let tx = clampAxis(g.p.x, viewW, W, 0.3), ty = clampAxis(g.p.y, viewH, H, 0.18)
+  // Snap on room changes (the player jumps to the door), ease otherwise.
+  if !cam.camReady || hypot(tx - cam.camX, ty - cam.camY) > 260 {
+    cam.camX = tx; cam.camY = ty; cam.camReady = true
+  } else {
+    let k = min(1, dt * 9)
+    cam.camX += (tx - cam.camX) * k
+    cam.camY += (ty - cam.camY) * k
+  }
+  return CameraView(scale: s, x: cw / 2 - cam.camX * s, y: usable / 2 - cam.camY * s, zoomed: true)
+}
+
+private func visibleFoe(_ f: Foe) -> Bool { f.hp > 0 && f.spawn <= 0 && f.k != .rootkit }
+
+/// Arrows at the edge of the screen for enemies outside the view (screen space).
+func drawOffscreenMarkers(_ c: GraphicsContext, _ g: Game, _ view: CameraView, _ size: CGSize) {
+  if !view.zoomed { return }
+  let cw = Double(size.width), ch = Double(size.height) * (1 - RenderState.shared.bottomReserve)
+  let pad = 22.0, s = 9.0
+  var marks: [(x: Double, y: Double, color: String)] = []
+  for f in g.foes where visibleFoe(f) {
+    marks.append((f.x, f.y, f.k == .boss ? "#ff9842" : "#ff347b"))
+  }
+  // Open doors out of view get a cyan arrow, so you always know where to go.
+  if g.room.clear && g.bounds.left == 0 {
+    let doors: [(Double, Double)] = [(W / 2, 12), (W - 12, H / 2), (W / 2, H - 12), (12, H / 2)]
+    for (i, r) in g.neighbors().enumerated() {
+      if let r { marks.append((doors[i].0, doors[i].1, r.type == .boss ? "#ff9842" : "#53f8ed")) }
+    }
+  }
+  var arrow = Path()
+  arrow.move(to: CGPoint(x: s, y: 0))
+  arrow.addLine(to: CGPoint(x: -s * 0.8, y: s * 0.75))
+  arrow.addLine(to: CGPoint(x: -s * 0.8, y: -s * 0.75))
+  arrow.closeSubpath()
+  for f in marks {
+    let sx = f.x * view.scale + view.x, sy = f.y * view.scale + view.y
+    if sx >= 0 && sx <= cw && sy >= 0 && sy <= ch { continue }
+    let cx = cw / 2, cy = ch / 2
+    let a = atan2(sy - cy, sx - cx)
+    // Push the arrow out from the center until it meets the padded screen edge.
+    let kx = (cw / 2 - pad) / max(1e-6, abs(cos(a)))
+    let ky = (ch / 2 - pad) / max(1e-6, abs(sin(a)))
+    let r = min(kx, ky)
+    var c2 = c
+    c2.translateBy(x: cx + cos(a) * r, y: cy + sin(a) * r)
+    c2.rotate(by: .radians(a))
+    c2.opacity = 0.9
+    let col = css(f.color)
+    // Cheap glow (shadowBlur 8): a soft wider copy under the arrow.
+    c2.stroke(arrow, with: .color(col.opacity(0.35)), style: StrokeStyle(lineWidth: 5, lineJoin: .round))
+    c2.fill(arrow, with: .color(col))
+  }
+}
+
+/// Corner brackets around the enemy the auto-aim is locked on (arena space).
+func drawAutoAimBracket(_ c: GraphicsContext, _ target: Point?, _ time: Double) {
+  guard let f = target else { return }
+  let r = 24 + sin(time * 6) * 2, l = 8.0
+  var p = Path()
+  for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+    let x = f.x + sx * r, y = f.y + sy * r
+    p.move(to: CGPoint(x: x - sx * l, y: y))
+    p.addLine(to: CGPoint(x: x, y: y))
+    p.addLine(to: CGPoint(x: x, y: y - sy * l))
+  }
+  var c2 = c
+  c2.opacity = 0.85
+  c2.stroke(p, with: .color(css("#a8ff35")), lineWidth: 2)
+}
+
+// MARK: - Frame
+
+/// Draws one game frame: background, arena, entities, fx, darkness, auto-aim bracket and
+/// offscreen markers, with the touch camera (zoom + follow) scaled from the 1080×600 arena.
+func renderGame(_ c: GraphicsContext, size: CGSize, game: Game, time: Double, touchAssist: Bool, autoTarget: Point?) {
+  let state = RenderState.shared
+  let w = Double(size.width), h = Double(size.height)
+  guard w > 0, h > 0 else { return }
+  let dt = min(0.1, max(0, time - (state.lastTime ?? time)))
+  state.lastTime = time
+  // Keep the bottom wall and its door above the touch weapon strip in landscape.
+  state.bottomReserve = w > h ? min(0.18, state.bottomReservePoints / h) : 0
+  c.fill(Path(CGRect(origin: .zero, size: size)), with: .color(css("#080e16")))
+  let view = touchView(game, w, h, dt)
+  state.view = view
+  let hud = view.zoomed ? arenaTransform(w, h) : view
+  state.hud = hud
+  var world = c
+  world.translateBy(x: view.x, y: view.y)
+  world.scaleBy(x: view.scale, y: view.scale)
+  var hudCtx = c
+  hudCtx.translateBy(x: hud.x, y: hud.y)
+  hudCtx.scaleBy(x: hud.scale, y: hud.scale)
+  // Visible arena rectangle (the floor is drawn past the walls up to the screen edges).
+  let visible = CGRect(x: floor(-view.x / view.scale), y: floor(-view.y / view.scale),
+                       width: ceil(w / view.scale) + 1, height: ceil(h / view.scale) + 1)
+  arena(world, hudCtx, game, visible: visible)
+  if touchAssist && game.state == .play { drawAutoAimBracket(world, autoTarget, time) }
+  drawOffscreenMarkers(c, game, view, size)
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="kFill" x1="280" y1="220" x2="740" y2="800"
+                    gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e8ffff"/>
+      <stop offset="10%" stop-color="#7af8ff"/>
+      <stop offset="22%" stop-color="#00f0ff"/>
+      <stop offset="42%" stop-color="#3d7bff"/>
+      <stop offset="62%" stop-color="#1e4ed8"/>
+      <stop offset="82%" stop-color="#1a2a9a"/>
+      <stop offset="100%" stop-color="#1a1868"/>
+    </linearGradient>
+  </defs>
+  <path d="M286.903 368.406 L286.903 721.098 A43.689 43.689 0 0 0 330.594 764.79 L386.268 764.79 A42.877 42.877 0 0 0 429.145 721.912 L429.145 523.982 L595.799 749.952 A36.515 36.515 0 0 0 625.18 764.79 L716.294 764.79 A32.803 32.803 0 0 0 749.097 731.987 L749.097 658.224 A29.448 29.448 0 0 0 734.036 632.522 L462.4 480.35 L725.33 480.35 A23.765 23.765 0 0 0 749.097 456.585 L749.097 299.558 A32.351 32.351 0 0 0 716.746 267.209 L625.562 267.209 A34.873 34.873 0 0 0 602.132 276.25 L403.34 456.501 L342.027 353.27 A29.64 29.64 0 0 0 286.903 368.406 Z" fill="url(#kFill)"/>
+</svg>
