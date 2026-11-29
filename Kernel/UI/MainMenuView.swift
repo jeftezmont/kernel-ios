@@ -59,8 +59,7 @@ struct MainMenuView: View {
         .padding(.horizontal, 14)
         .frame(height: 38)
         .foregroundStyle(model.muted ? UITone.mut : UITone.ink)
-        .background(Capsule().fill(Color(hex: "#0a121b")))
-        .overlay(Capsule().strokeBorder(UITone.line, lineWidth: 1))
+        .neonGlass(Neon.cyan.opacity(0.5), in: Capsule())
         .contentShape(Capsule())
       }
       .buttonStyle(.plain)
@@ -127,8 +126,8 @@ struct MainMenuView: View {
           .padding(.horizontal, 12)
           .frame(width: s.isPad ? 320 : 240)
           .frame(minHeight: s.isCompact ? 44 : (s.isPad ? 64 : 52))
-          .background(UITone.bar.opacity(0.85))
-          .roundedEdge(UITone.line, lineWidth: 1)
+          .neonGlass(Neon.cyan.opacity(0.4), in: RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+          .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(UITone.line.opacity(0.8), lineWidth: 1))
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

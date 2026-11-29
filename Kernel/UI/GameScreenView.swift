@@ -119,6 +119,7 @@ struct HUDView: View {
           let f = natural.width > 0 ? min(0.62 * k, 170 * k / natural.width, 120 * k / natural.height) : 0
           Canvas { c, size in drawMinimap(c, size: size, game: g) }
             .frame(width: max(44, natural.width * f), height: max(44, natural.height * f))
+            .neonGlass(UITone.c, strength: 0.08, in: RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous), interactive: false)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -128,8 +129,8 @@ struct HUDView: View {
             .font(.system(size: 18 * k, weight: .bold))
             .foregroundStyle(UITone.c)
             .frame(width: 48 * k, height: 48 * k)
-            .background(Color(hex: "#0a1920").opacity(0.78))
-            .roundedEdge(Color(hex: "#37636d"), lineWidth: 1)
+            .neonGlass(UITone.c, strength: 0.15, in: RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(Color(hex: "#37636d"), lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

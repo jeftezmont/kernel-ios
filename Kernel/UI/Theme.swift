@@ -100,13 +100,7 @@ struct NeonButtonStyle: ButtonStyle {
       .padding(.horizontal, kind == .quiet ? 4 : 16)
       .frame(minHeight: minHeight)
       .frame(maxWidth: fullWidth ? .infinity : nil)
-      .background(bg(pressed))
-      .overlay(
-        RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous)
-          .strokeBorder(edge, lineWidth: kind == .quiet || kind == .primary ? 0 : 1)
-      )
-      .clipShape(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
-      .scaleEffect(pressed ? 0.98 : 1)
+      .modifier(NeonButtonSurface(kind: kind, pressed: pressed, fill: bg(pressed), edge: edge))
       .shadow(color: kind == .primary ? Neon.cyan.opacity(0.15) : .clear, radius: 12)
       .opacity(enabled ? 1 : 0.4)
       .contentShape(Rectangle())
@@ -219,8 +213,7 @@ struct MenuShell<Content: View, Trailing: View>: View {
             }
           }
           .padding(4)
-          .background(Capsule().fill(UITone.panel2))
-          .overlay(Capsule().strokeBorder(UITone.rule, lineWidth: 1))
+          .neonGlass(in: Capsule(), interactive: false)
         }
         .fixedSize(horizontal: true, vertical: false)
         .frame(maxWidth: .infinity)
@@ -263,8 +256,7 @@ struct CloseButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .foregroundStyle(configuration.isPressed ? UITone.pinkHot : UITone.ink)
-      .background(Circle().fill(UITone.panel2))
-      .overlay(Circle().strokeBorder(configuration.isPressed ? UITone.pinkHot : UITone.line, lineWidth: 1))
+      .neonGlass(in: Circle())
       .contentShape(Circle())
   }
 }
@@ -340,15 +332,13 @@ struct NeonChoiceRow<ID: Hashable>: View {
       if options.count <= 4 {
         HStack(spacing: 4) { ForEach(options, id: \.id) { segment($0) } }
           .padding(4)
-          .background(RoundedRectangle(cornerRadius: UIRadius.control + 4, style: .continuous).fill(UITone.panel2))
-          .roundedEdge(UITone.rule, radius: UIRadius.control + 4)
+          .neonGlass(in: RoundedRectangle(cornerRadius: UIRadius.control + 4, style: .continuous), interactive: false)
       } else {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 4) { ForEach(options, id: \.id) { segment($0, fixed: true) } }
             .padding(4)
         }
-        .background(RoundedRectangle(cornerRadius: UIRadius.control + 4, style: .continuous).fill(UITone.panel2))
-        .roundedEdge(UITone.rule, radius: UIRadius.control + 4)
+        .neonGlass(in: RoundedRectangle(cornerRadius: UIRadius.control + 4, style: .continuous), interactive: false)
       }
     }
     .frame(maxWidth: .infinity)
@@ -465,8 +455,7 @@ struct SettingsGroup<Content: View>: View {
   @ViewBuilder var content: () -> Content
   var body: some View {
     VStack(spacing: 0) { content() }
-      .background(UITone.panel2)
-      .roundedEdge(UITone.rule, radius: UIRadius.control + 4)
+      .neonGlass(in: RoundedRectangle(cornerRadius: UIRadius.control + 4, style: .continuous), interactive: false)
   }
 }
 
@@ -512,5 +501,46 @@ struct NeonSwitch: View {
     }
     .frame(width: 50, height: 30)
     .overlay(Capsule().strokeBorder(on ? Neon.cyan : UITone.line, lineWidth: 1))
+  }
+}
+
+// MARK: - Liquid Glass (iOS 26+): Apple's glass material with a faint neon tint. Neon edges and
+// glows stay on top so the controls keep KERNEL's look; the glass lets the game show through.
+
+extension View {
+  /// Liquid Glass in `shape`, tinted with a little of `tint`; `interactive` makes it react to touch.
+  func neonGlass<S: Shape>(_ tint: Color? = nil, strength: Double = 0.22, in shape: S, interactive: Bool = true) -> some View {
+    glassEffect(Glass.regular.tint(tint?.opacity(strength)).interactive(interactive), in: shape)
+  }
+}
+
+/// Surface of `NeonButtonStyle`: the primary action stays solid cyan (the one obvious button on a
+/// screen); every other button is Liquid Glass with a neon edge.
+struct NeonButtonSurface: ViewModifier {
+  let kind: NeonButtonKind
+  let pressed: Bool
+  let fill: Color
+  let edge: Color
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous)
+    if kind == .primary {
+      content
+        .background(shape.fill(fill))
+        .clipShape(shape)
+        .scaleEffect(pressed ? 0.98 : 1)
+    } else if kind == .quiet {
+      content.contentShape(shape)
+    } else {
+      content
+        .neonGlass(tint, in: shape)
+        .overlay(shape.strokeBorder(edge.opacity(0.7), lineWidth: 1))
+    }
+  }
+  private var tint: Color? {
+    switch kind {
+    case .danger: return Neon.pink
+    case .lime: return Neon.lime
+    default: return Neon.cyan.opacity(0.5)
+    }
   }
 }

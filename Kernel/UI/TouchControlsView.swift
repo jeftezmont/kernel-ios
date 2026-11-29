@@ -134,7 +134,7 @@ struct TouchControlsView: View {
 
     TouchDownButton(action: { model.juego("salto") }) { pressed in
       ZStack {
-        Circle().fill(RadialGradient(colors: [Color(hex: "#0f3b44").opacity(0.88), Color(hex: "#08161d").opacity(0.85)], center: .center, startRadius: 0, endRadius: saltoSize / 2))
+        Circle().fill(.clear).neonGlass(UITone.cyanHot, strength: 0.3, in: Circle(), interactive: false)
         Circle().strokeBorder(UITone.cyanHot, lineWidth: 1.5)
         Circle().trim(from: 0, to: 1 - cd).stroke(UITone.cyanHot, lineWidth: 3).rotationEffect(.degrees(-90)).padding(-4)
         VStack(spacing: 1) {
@@ -154,7 +154,7 @@ struct TouchControlsView: View {
     TouchDownButton(action: { if g.emp > 0 { model.juego("pem") } }) { pressed in
       ZStack(alignment: .topTrailing) {
         ZStack {
-          Circle().fill(Color(hex: "#0a1920").opacity(0.82))
+          Circle().fill(.clear).neonGlass(UITone.pinkHot, strength: 0.22, in: Circle(), interactive: false)
           Circle().strokeBorder(UITone.pinkHot.opacity(0.55), lineWidth: 1.5)
           VStack(spacing: 1) {
             Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 16 * k))
@@ -175,7 +175,7 @@ struct TouchControlsView: View {
 
     Button { model.juego("usar") } label: {
       ZStack {
-        Circle().fill(ready ? Color(hex: "#101b0b").opacity(0.85) : Color(hex: "#0a1920").opacity(0.82))
+        Circle().fill(.clear).neonGlass(ready ? Neon.lime : nil, strength: 0.25, in: Circle())
         Circle().strokeBorder(ready ? Neon.lime : Color(hex: "#2a3a44"), lineWidth: 1.5)
         VStack(spacing: 1) {
           Image(systemName: "shippingbox").font(.system(size: 16 * k))
@@ -204,7 +204,8 @@ struct TouchControlsView: View {
     let g = game
     let slotW = (scale.isCompact ? 48 : 58) * k, slotH = (scale.isCompact ? 48 : 54) * k
     let mark = UIBridge.markLabel(g)
-    return HStack(alignment: .bottom, spacing: 8) {
+    // One glass container for the whole strip: rendered together (cheaper) without merging shapes.
+    return GlassEffectContainer(spacing: 2) { HStack(alignment: .bottom, spacing: 8) {
       HStack(spacing: 6) {
         // 1 · weapon: tap = next weapon, swipe = cycle
         ZStack(alignment: .topLeading) {
@@ -216,8 +217,8 @@ struct TouchControlsView: View {
           SlotKey("1", on: true)
         }
         .frame(width: slotW, height: slotH)
-        .background(LinearGradient(colors: [Color(hex: "#12404b"), Color(hex: "#0b1c25")], startPoint: .top, endPoint: .bottom))
-        .roundedEdge(UITone.cyanHot, lineWidth: 1)
+        .neonGlass(UITone.cyanHot, strength: 0.28, in: RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(UITone.cyanHot, lineWidth: 1))
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0).onEnded { v in
           if abs(v.translation.width) > 24 { model.cycleWeapon(v.translation.width > 0 ? 1 : -1) }
@@ -243,8 +244,7 @@ struct TouchControlsView: View {
             SlotKey("2", on: false)
           }
           .frame(width: slotW, height: slotH)
-          .background(Color(hex: "#0a121a").opacity(0.9))
-          .clipShape(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+          .neonGlass(g.emp > 0 ? UITone.pinkHot : nil, strength: 0.18, in: RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous), interactive: false)
           .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(g.emp > 0 ? UITone.pinkHot.opacity(0.6) : Color(hex: "#2f4651"), style: StrokeStyle(lineWidth: 1, dash: g.emp > 0 ? [] : [3, 3])))
         }
         .accessibilityLabel("2: PEM, \(g.emp) cargas")
@@ -260,13 +260,12 @@ struct TouchControlsView: View {
             SlotKey("3", on: false)
           }
           .frame(width: slotW, height: slotH)
-          .background(Color(hex: "#0a121a").opacity(0.9))
-          .clipShape(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+          .neonGlass(g.powerup != nil ? color : nil, strength: 0.18, in: RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous), interactive: false)
           .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(g.powerup != nil ? color.opacity(0.7) : Color(hex: "#2f4651"), style: StrokeStyle(lineWidth: 1, dash: g.powerup != nil ? [] : [3, 3])))
         }
         .accessibilityLabel(g.powerup.map { "3: \(UIBridge.powerupName($0)), \(UIBridge.powerupDesc($0))" } ?? "3: Sin power-up")
       }
-      .shadow(color: .black.opacity(0.8), radius: 6, y: 4)
+      .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
 
       Button { model.juego("arma") } label: {
         VStack(spacing: 1) {
@@ -275,13 +274,13 @@ struct TouchControlsView: View {
         }
         .foregroundStyle(UITone.c)
         .frame(width: (scale.isCompact ? 48 : 52) * k, height: slotH)
-        .background(Color(hex: "#0a1920").opacity(0.85))
-        .roundedEdge(Color(hex: "#37636d"), lineWidth: 1)
+        .neonGlass(UITone.c, strength: 0.12, in: RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: UIRadius.control, style: .continuous).strokeBorder(Color(hex: "#37636d"), lineWidth: 1))
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityLabel("Inventario")
-    }
+    } }
   }
 }
 
