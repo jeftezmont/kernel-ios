@@ -3,3 +3,10 @@ DerivedData/
 build/
 *.xcuserstate
 .DS_Store
+
+# Archives, exports and any local App Store Connect key
+*.p8
+*.xcarchive
+*.ipa
+ExportOptions.plist
+.env
