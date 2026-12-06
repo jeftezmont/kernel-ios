@@ -32,7 +32,7 @@ KERNEL para iOS es el port nativo en Swift del juego web [KERNEL](https://github
 - Modos del juego: sectores 2 a 4, modo sin fin, eventos de piso, modos de sala y trampas.
 - Interfaz en SwiftUI: menú principal, ajustes, controles, mapa, arsenal, vestidor, Ripperdoc, lore y tutorial.
 - Controles táctiles con apuntado asistido, y habitaciones más grandes que en la web (`ROOM_SCALE = 1.35`) para jugar cómodo en pantalla chica.
-- Pantalla de inicio con la firma animada de ISNOM y sonido sintetizado.
+- Pantalla de inicio con la firma de ISNOM y sonido sintetizado.
 - Pruebas: una sonda de balance con un bot que juega pisos completos, y revisiones de la distribución de las salas.
 
 ## 🧭 Cómo está armado
@@ -120,7 +120,7 @@ ASC_KEY_ID=XXXXXXXXXX ASC_ISSUER_ID=xxxxxxxx-xxxx-… scripts/testflight.sh
 
 ## 📄 Licencia y autoría
 
-Sin licencia publicada: todos los derechos reservados. © 2026 Jefté Montenegro · ISNOM AI Labs. Mismo equipo que la versión web: diseño de Nehemías y visual de Bez.
+Sin licencia publicada: todos los derechos reservados. © 2026 Jefté Montenegro · ISNOM AI Labs.
 
 ---
 
@@ -134,7 +134,7 @@ KERNEL for iOS is the native Swift port of the [KERNEL](https://github.com/jefte
 - Game modes: sectors 2 to 4, endless mode, floor events, room modes and traps.
 - SwiftUI interface: main menu, settings, controls, map, arsenal, wardrobe, Ripperdoc, lore and tutorial.
 - Touch controls with assisted aiming, and rooms bigger than on the web (`ROOM_SCALE = 1.35`) so it plays comfortably on a small screen.
-- A splash screen with the animated ISNOM signature and synthesized sound.
+- A splash screen with the ISNOM signature and synthesized sound.
 - Tests: a balance probe where a bot plays whole floors, and checks of room layout.
 
 ## 🧭 How it's built
@@ -222,4 +222,4 @@ ASC_KEY_ID=XXXXXXXXXX ASC_ISSUER_ID=xxxxxxxx-xxxx-… scripts/testflight.sh
 
 ## 📄 License and author
 
-No published license: all rights reserved. © 2026 Jefté Montenegro · ISNOM AI Labs. Same team as the web version: design by Nehemías and visuals by Bez.
+No published license: all rights reserved. © 2026 Jefté Montenegro · ISNOM AI Labs.
